@@ -46,7 +46,7 @@ function LoginContent() {
     }
   };
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
@@ -78,22 +78,40 @@ function LoginContent() {
 
     setIsLoading(true);
 
-    if (role === "ADMIN") {
-      try {
-        localStorage.setItem(
-          "ug_admin_session",
-          JSON.stringify({ email: cleanEmail, role: "ADMIN" })
-        );
-      } catch (_) {}
-      setTimeout(() => router.push("/admin/dashboard"), 300);
-    } else {
-      try {
-        localStorage.setItem(
-          "ug_lecturer_session",
-          JSON.stringify({ email: cleanEmail, role: "LECTURER" })
-        );
-      } catch (_) {}
-      setTimeout(() => router.push("/lecturer/dashboard"), 300);
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: cleanEmail,
+          password,
+          role,
+        }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok || !data.success) {
+        setError(data.error || "Kredensial tidak valid. Silakan periksa kembali.");
+        setIsLoading(false);
+        return;
+      }
+
+      if (role === "ADMIN") {
+        try {
+          localStorage.setItem("ug_admin_session", JSON.stringify(data.user));
+        } catch (_) {}
+        router.push("/admin/dashboard");
+      } else {
+        try {
+          localStorage.setItem("ug_lecturer_session", JSON.stringify(data.user));
+        } catch (_) {}
+        router.push("/lecturer/dashboard");
+      }
+      router.refresh();
+    } catch (err) {
+      setError("Terjadi kesalahan saat menghubungi server autentikasi.");
+      setIsLoading(false);
     }
   };
 

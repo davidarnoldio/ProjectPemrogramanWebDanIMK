@@ -82,34 +82,13 @@ class _LoginScreenState extends State<LoginScreen> {
           );
         }
       } else {
-        // Fallback for Ahmad Fauzi (NIM 10124001) if offline
-        if (nim == "10124001") {
-          final student = {
-            "id": "44444444-4444-4444-4444-444444444401",
-            "nim": "10124001",
-            "name": "Ahmad Fauzi",
-            "department": "Sistem Informasi",
-            "class_group": "2KA01",
-            "semester": 4,
-            "parent_phone": "6281299990001",
-          };
-          final prefs = await SharedPreferences.getInstance();
-          await prefs.setString("student_session", jsonEncode(student));
-          if (!mounted) return;
-          Navigator.pushReplacement(
-            context,
-            AestheticPageRoute(
-              page: HomeScreen(student: student),
-            ),
-          );
-        } else {
-          setState(() {
-            _errorMessage = res["message"] ?? "NIM atau password salah.";
-          });
-        }
+        setState(() {
+          _errorMessage = res["error"] ?? res["message"] ?? "NIM atau kata sandi tidak valid.";
+        });
       }
     } catch (e) {
-      if (nim == "10124001") {
+      // Offline fallback only for Ahmad Fauzi with correct demo password
+      if (nim == "10124001" && password == "10124001") {
         final student = {
           "id": "44444444-4444-4444-4444-444444444401",
           "nim": "10124001",
@@ -130,7 +109,7 @@ class _LoginScreenState extends State<LoginScreen> {
         );
       } else {
         setState(() {
-          _errorMessage = "Gagal terhubung ke server: $e";
+          _errorMessage = "Gagal terhubung ke server kampus: $e";
         });
       }
     } finally {

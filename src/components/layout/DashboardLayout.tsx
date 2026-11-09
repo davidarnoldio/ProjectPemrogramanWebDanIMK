@@ -75,7 +75,11 @@ export default function DashboardLayout({ role, children }: DashboardLayoutProps
     }
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } catch (_) {}
+
     try {
       if (role === "ADMIN") {
         localStorage.removeItem("ug_admin_session");
@@ -84,6 +88,7 @@ export default function DashboardLayout({ role, children }: DashboardLayoutProps
       }
     } catch (_) {}
     router.push(role === "ADMIN" ? "/admin/login" : "/lecturer/login");
+    router.refresh();
   };
 
   const adminNavItems = [

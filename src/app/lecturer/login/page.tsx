@@ -32,7 +32,7 @@ export default function LecturerLoginPage() {
     return null;
   };
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
@@ -56,19 +56,34 @@ export default function LecturerLoginPage() {
     setIsLoading(true);
 
     try {
-      localStorage.setItem(
-        "ug_lecturer_session",
-        JSON.stringify({
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
           email: cleanEmail,
+          password,
           role: "LECTURER",
-          loggedInAt: new Date().toISOString(),
-        })
-      );
-    } catch (_) {}
+        }),
+      });
 
-    setTimeout(() => {
+      const data = await res.json();
+
+      if (!res.ok || !data.success) {
+        setError(data.error || "Gagal masuk. Periksa kembali email dan kata sandi.");
+        setIsLoading(false);
+        return;
+      }
+
+      try {
+        localStorage.setItem("ug_lecturer_session", JSON.stringify(data.user));
+      } catch (_) {}
+
       router.push("/lecturer/dashboard");
-    }, 300);
+      router.refresh();
+    } catch (err) {
+      setError("Terjadi kesalahan saat menghubungi server autentikasi.");
+      setIsLoading(false);
+    }
   };
 
   return (

@@ -15,7 +15,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
 
     // Verify login screen elements exist after splash transition
+    expect(find.text('Masuk Portal Mahasiswa'), findsOneWidget);
     expect(find.text('Masuk ke Akun'), findsOneWidget);
-    expect(find.text('Login'), findsOneWidget);
   });
 }

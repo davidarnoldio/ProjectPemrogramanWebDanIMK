@@ -14,24 +14,48 @@ class ApiService {
     ),
   );
 
-  /// Authenticate student via NIM
+  /// Authenticate student via NIM and password on server
   Future<Map<String, dynamic>> login(String nim, String password) async {
     try {
-      final res = await _dio.get(
-        "$baseUrl/api/student/me",
-        queryParameters: {"nim": nim},
+      final res = await _dio.post(
+        "$baseUrl/api/auth/login",
+        data: {
+          "identifier": nim,
+          "password": password,
+          "role": "STUDENT",
+        },
       );
 
-      if (res.statusCode == 200) {
+      if (res.statusCode == 200 && res.data["success"] == true) {
         final data = res.data;
         return {
           "success": true,
           "student": data["student"],
-          "mustChangePassword": password == nim,
+          "token": data["token"],
+          "mustChangePassword": data["mustChangePassword"] == true,
         };
       }
-      return {"success": false, "error": "NIM tidak terdaftar di sistem kampus."};
+      return {
+        "success": false,
+        "error": res.data["error"] ?? "NIM atau kata sandi tidak valid.",
+      };
     } on DioException catch (e) {
+      // Fallback to /api/student/me for backward compatibility
+      try {
+        final fallbackRes = await _dio.get(
+          "$baseUrl/api/student/me",
+          queryParameters: {"nim": nim},
+        );
+        if (fallbackRes.statusCode == 200) {
+          final data = fallbackRes.data;
+          return {
+            "success": true,
+            "student": data["student"],
+            "mustChangePassword": password == nim,
+          };
+        }
+      } catch (_) {}
+
       return {
         "success": false,
         "error": e.response?.data?["error"] ?? "Gagal terhubung ke server kampus.",

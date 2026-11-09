@@ -116,6 +116,16 @@ export default function LecturerDashboardPage() {
 
   useEffect(() => {
     fetchData();
+
+    try {
+      const stored = localStorage.getItem("ug_lecturer_session");
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (parsed.id) {
+          setSelectedLecturerId(parsed.id);
+        }
+      }
+    } catch (_) {}
   }, []);
 
   // Filter schedules for the selected lecturer

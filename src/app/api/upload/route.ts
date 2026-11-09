@@ -2,17 +2,17 @@ import { NextResponse } from "next/server";
 import fs from "fs/promises";
 import path from "path";
 import crypto from "crypto";
+import { supabaseAdmin } from "@/lib/supabase";
+
+const ALLOWED_EXTENSIONS = [".jpg", ".jpeg", ".png", ".webp", ".pdf"];
+const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
 
 export async function POST(req: Request) {
   try {
     const contentType = req.headers.get("content-type") || "";
-    const uploadsDir = path.join(process.cwd(), "public", "uploads");
-
-    // Ensure uploads directory exists
-    await fs.mkdir(uploadsDir, { recursive: true });
-
     let fileName = "";
     let fileBuffer: Buffer;
+    let mimeType = "image/jpeg";
 
     if (contentType.includes("multipart/form-data")) {
       const formData = await req.formData();
@@ -25,12 +25,20 @@ export async function POST(req: Request) {
         );
       }
 
+      mimeType = file.type || "application/octet-stream";
       const bytes = await file.arrayBuffer();
       fileBuffer = Buffer.from(bytes);
 
-      const ext = path.extname(file.name) || ".jpg";
+      const rawExt = path.extname(file.name).toLowerCase() || ".jpg";
+      if (!ALLOWED_EXTENSIONS.includes(rawExt)) {
+        return NextResponse.json(
+          { error: "Format berkas tidak diizinkan. Hanya menerima file JPG, PNG, WEBP, atau PDF." },
+          { status: 400 }
+        );
+      }
+
       const randomId = crypto.randomUUID().slice(0, 8);
-      fileName = `surat_${Date.now()}_${randomId}${ext}`;
+      fileName = `surat_${Date.now()}_${randomId}${rawExt}`;
     } else {
       // JSON body with base64
       const body = await req.json();
@@ -43,26 +51,72 @@ export async function POST(req: Request) {
         );
       }
 
-      // Strip data:image/...;base64, header if present
+      const rawExt = name ? path.extname(name).toLowerCase() : ".jpg";
+      if (!ALLOWED_EXTENSIONS.includes(rawExt)) {
+        return NextResponse.json(
+          { error: "Format berkas tidak diizinkan. Hanya menerima file JPG, PNG, WEBP, atau PDF." },
+          { status: 400 }
+        );
+      }
+
+      // Detect MIME type if available in data URI
+      const mimeMatch = base64.match(/^data:([^;]+);base64,/);
+      if (mimeMatch) {
+        mimeType = mimeMatch[1];
+      }
+
       const base64Data = base64.replace(/^data:[^;]+;base64,/, "");
       fileBuffer = Buffer.from(base64Data, "base64");
 
-      const ext = name ? path.extname(name) : ".jpg";
       const randomId = crypto.randomUUID().slice(0, 8);
-      fileName = `surat_${Date.now()}_${randomId}${ext || ".jpg"}`;
+      fileName = `surat_${Date.now()}_${randomId}${rawExt || ".jpg"}`;
     }
 
-    const filePath = path.join(uploadsDir, fileName);
-    await fs.writeFile(filePath, fileBuffer);
+    // 1. File size check (max 5MB)
+    if (fileBuffer.length > MAX_FILE_SIZE_BYTES) {
+      return NextResponse.json(
+        { error: "Ukuran berkas melebihi batas maksimal 5 MB." },
+        { status: 400 }
+      );
+    }
 
-    const publicUrl = `/uploads/${fileName}`;
+    let publicUrl = "";
+
+    // 2. Try Supabase Storage upload
+    try {
+      const { data: storageData, error: storageError } = await supabaseAdmin.storage
+        .from("attachments")
+        .upload(fileName, fileBuffer, {
+          contentType: mimeType,
+          upsert: true,
+        });
+
+      if (!storageError && storageData) {
+        const { data: publicUrlData } = supabaseAdmin.storage
+          .from("attachments")
+          .getPublicUrl(fileName);
+        publicUrl = publicUrlData.publicUrl;
+      }
+    } catch (sbErr) {
+      console.warn("Supabase Storage fallback:", sbErr);
+    }
+
+    // 3. Fallback to local public/uploads directory if Supabase Storage is unavailable
+    if (!publicUrl) {
+      const uploadsDir = path.join(process.cwd(), "public", "uploads");
+      await fs.mkdir(uploadsDir, { recursive: true });
+      const filePath = path.join(uploadsDir, fileName);
+      await fs.writeFile(filePath, fileBuffer);
+      publicUrl = `/uploads/${fileName}`;
+    }
 
     return NextResponse.json({
       success: true,
       url: publicUrl,
       fileName,
       size: fileBuffer.length,
-      message: "File berhasil diunggah.",
+      mimeType,
+      message: "File surat izin berhasil diunggah.",
     });
   } catch (error: any) {
     console.error("Upload error:", error);
@@ -72,4 +126,3 @@ export async function POST(req: Request) {
     );
   }
 }
-
