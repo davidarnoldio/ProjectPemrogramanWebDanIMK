@@ -11,23 +11,27 @@ export default function AdminReportsPage() {
   const [classes, setClasses] = useState<any[]>([]);
   const [selectedClassId, setSelectedClassId] = useState<string>("");
   const [students, setStudents] = useState<any[]>([]);
+  const [sessions, setSessions] = useState<any[]>([]);
   const [attendances, setAttendances] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function loadData() {
       try {
-        const [clsRes, studRes] = await Promise.all([
+        const [clsRes, studRes, sessRes] = await Promise.all([
           fetch("/api/admin/schedules"),
           fetch("/api/admin/students"),
+          fetch("/api/lecturer/sessions"),
         ]);
         const clsData = await clsRes.json();
         const studData = await studRes.json();
+        const sessData = await sessRes.json();
 
         setClasses(Array.isArray(clsData) ? clsData : []);
         setStudents(Array.isArray(studData) ? studData : []);
+        setSessions(Array.isArray(sessData) ? sessData : []);
 
-        if (clsData.length > 0) {
+        if (Array.isArray(clsData) && clsData.length > 0) {
           setSelectedClassId(clsData[0].id);
         }
       } catch (e) {
@@ -41,9 +45,84 @@ export default function AdminReportsPage() {
 
   const selectedClass = classes.find((c) => c.id === selectedClassId) || classes[0];
 
+  const classSessions = sessions.filter(
+    (s) => s.class_id === selectedClass?.id || s.classes?.id === selectedClass?.id
+  );
+
+  useEffect(() => {
+    let active = true;
+    async function loadClassAttendances() {
+      if (!selectedClass?.id) {
+        setAttendances([]);
+        return;
+      }
+      const matchingSessions = sessions.filter(
+        (s) => s.class_id === selectedClass.id || s.classes?.id === selectedClass.id
+      );
+      if (matchingSessions.length === 0) {
+        setAttendances([]);
+        return;
+      }
+      try {
+        const details = await Promise.all(
+          matchingSessions.map(async (s) => {
+            const res = await fetch(`/api/lecturer/sessions/${s.id}`);
+            if (!res.ok) return [];
+            const data = await res.json();
+            return Array.isArray(data?.attendances) ? data.attendances : [];
+          })
+        );
+        if (active) {
+          setAttendances(details.flat());
+        }
+      } catch (e) {
+        console.error("Gagal memuat detail presensi laporan:", e);
+        if (active) setAttendances([]);
+      }
+    }
+    loadClassAttendances();
+    return () => {
+      active = false;
+    };
+  }, [selectedClass?.id, sessions]);
+
   const classStudents = students.filter(
     (s) => s.class_group === selectedClass?.class_name
   );
+
+  const getStudentStats = (studentId: string) => {
+    const totalSessions = classSessions.length;
+    const studentRecords = attendances.filter((a) => a.student_id === studentId);
+    const hadir = studentRecords.filter((a) => a.status === "HADIR").length;
+    const izinSakit = studentRecords.filter(
+      (a) => a.status === "IZIN" || a.status === "SAKIT"
+    ).length;
+    const alpaExplicit = studentRecords.filter((a) => a.status === "ALPA").length;
+    const alpa =
+      totalSessions === 0
+        ? 0
+        : Math.max(alpaExplicit, totalSessions - hadir - izinSakit);
+    const percentageVal =
+      totalSessions === 0 ? 0 : ((hadir + izinSakit) / totalSessions) * 100;
+    const percentage = totalSessions === 0 ? "0.0%" : `${percentageVal.toFixed(1)}%`;
+    const statusUjian =
+      totalSessions === 0
+        ? "BELUM ADA SESI"
+        : percentageVal >= 75
+        ? "LULUS SYARAT"
+        : "TIDAK MEMENUHI";
+    const isEligible = totalSessions > 0 && percentageVal >= 75;
+
+    return {
+      hadir,
+      izinSakit,
+      alpa,
+      percentage,
+      statusUjian,
+      isEligible,
+      totalSessions,
+    };
+  };
 
   const handlePrint = () => {
     window.print();
@@ -148,21 +227,22 @@ export default function AdminReportsPage() {
     <Cell ss:StyleID="TableHeader"><Data ss:Type="String">Status Ujian</Data></Cell>
    </Row>
    ${classStudents
-     .map(
-       (st, i) => `
+     .map((st, i) => {
+       const stats = getStudentStats(st.id);
+       return `
    <Row>
     <Cell ss:StyleID="TableCellCenter"><Data ss:Type="Number">${i + 1}</Data></Cell>
     <Cell ss:StyleID="TableCellCenter"><Data ss:Type="String">${st.nim}</Data></Cell>
     <Cell ss:StyleID="TableCell"><Data ss:Type="String">${st.name}</Data></Cell>
     <Cell ss:StyleID="TableCellCenter"><Data ss:Type="String">${st.class_group || className}</Data></Cell>
     <Cell ss:StyleID="TableCell"><Data ss:Type="String">${courseName}</Data></Cell>
-    <Cell ss:StyleID="TableCellCenter"><Data ss:Type="Number">14</Data></Cell>
-    <Cell ss:StyleID="TableCellCenter"><Data ss:Type="Number">1</Data></Cell>
-    <Cell ss:StyleID="TableCellCenter"><Data ss:Type="Number">0</Data></Cell>
-    <Cell ss:StyleID="TableCellCenter"><Data ss:Type="String">93.3%</Data></Cell>
-    <Cell ss:StyleID="PassStatus"><Data ss:Type="String">LULUS UTS</Data></Cell>
-   </Row>`
-     )
+    <Cell ss:StyleID="TableCellCenter"><Data ss:Type="Number">${stats.hadir}</Data></Cell>
+    <Cell ss:StyleID="TableCellCenter"><Data ss:Type="Number">${stats.izinSakit}</Data></Cell>
+    <Cell ss:StyleID="TableCellCenter"><Data ss:Type="Number">${stats.alpa}</Data></Cell>
+    <Cell ss:StyleID="TableCellCenter"><Data ss:Type="String">${stats.percentage}</Data></Cell>
+    <Cell ss:StyleID="PassStatus"><Data ss:Type="String">${stats.statusUjian}</Data></Cell>
+   </Row>`;
+     })
      .join("")}
    <Row></Row>
    <Row>
@@ -192,7 +272,7 @@ export default function AdminReportsPage() {
     <Cell><Data ss:Type="String"></Data></Cell>
     <Cell><Data ss:Type="String"></Data></Cell>
     <Cell><Data ss:Type="String"></Data></Cell>
-    <Cell ss:StyleID="SubHeader"><Data ss:Type="String">Dr. Budi Santoso, S.Kom., M.M.S.I.</Data></Cell>
+    <Cell ss:StyleID="SubHeader"><Data ss:Type="String">Ketua Program Studi</Data></Cell>
     <Cell><Data ss:Type="String"></Data></Cell>
     <Cell><Data ss:Type="String"></Data></Cell>
     <Cell ss:StyleID="SubHeader"><Data ss:Type="String">${lecturerName}</Data></Cell>
@@ -202,7 +282,7 @@ export default function AdminReportsPage() {
     <Cell><Data ss:Type="String"></Data></Cell>
     <Cell><Data ss:Type="String"></Data></Cell>
     <Cell><Data ss:Type="String"></Data></Cell>
-    <Cell><Data ss:Type="String">NIDN. 0412088501</Data></Cell>
+    <Cell><Data ss:Type="String">NIDN. -</Data></Cell>
     <Cell><Data ss:Type="String"></Data></Cell>
     <Cell><Data ss:Type="String"></Data></Cell>
     <Cell><Data ss:Type="String">NIDN. ${selectedClass.lecturers?.nidn || "-"}</Data></Cell>
@@ -391,7 +471,9 @@ export default function AdminReportsPage() {
                     </td>
                   </tr>
                 ) : (
-                  classStudents.map((st, idx) => (
+                  classStudents.map((st, idx) => {
+                    const stats = getStudentStats(st.id);
+                    return (
                     <tr key={st.id} className="hover:bg-slate-50">
                       <td className="py-2.5 px-3 border-r border-slate-200 text-center font-medium">
                         {idx + 1}
@@ -403,24 +485,33 @@ export default function AdminReportsPage() {
                         {st.name}
                       </td>
                       <td className="py-2.5 px-3 border-r border-slate-200 text-center text-emerald-700 font-bold">
-                        14
+                        {stats.hadir}
                       </td>
                       <td className="py-2.5 px-3 border-r border-slate-200 text-center text-amber-700 font-medium">
-                        1
+                        {stats.izinSakit}
                       </td>
                       <td className="py-2.5 px-3 border-r border-slate-200 text-center text-slate-500 font-medium">
-                        0
+                        {stats.alpa}
                       </td>
                       <td className="py-2.5 px-3 border-r border-slate-200 text-center font-bold text-purple-900">
-                        93.3%
+                        {stats.percentage}
                       </td>
                       <td className="py-2.5 px-3 text-center">
-                        <span className="font-bold text-[11px] text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded">
-                          LULUS UTS
+                        <span
+                          className={`font-bold text-[11px] px-2 py-0.5 rounded ${
+                            stats.totalSessions === 0
+                              ? "text-slate-600 bg-slate-100"
+                              : stats.isEligible
+                              ? "text-emerald-800 bg-emerald-100"
+                              : "text-rose-800 bg-rose-100"
+                          }`}
+                        >
+                          {stats.statusUjian}
                         </span>
                       </td>
                     </tr>
-                  ))
+                    );
+                  })
                 )}
               </tbody>
             </table>
@@ -433,9 +524,9 @@ export default function AdminReportsPage() {
               <p className="font-bold mt-1">Ketua Program Studi Sistem Informasi</p>
               <div className="h-20" />
               <p className="font-bold underline">
-                Dr. Budi Santoso, S.Kom., M.M.S.I.
+                Ketua Program Studi
               </p>
-              <p className="text-slate-500">NIDN. 0412088501</p>
+              <p className="text-slate-500">NIDN. -</p>
             </div>
 
             <div className="text-center">

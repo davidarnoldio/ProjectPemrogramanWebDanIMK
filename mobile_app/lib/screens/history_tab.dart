@@ -24,71 +24,7 @@ class HistoryTab extends StatefulWidget {
 
 class _HistoryTabState extends State<HistoryTab> {
   final String _selectedCourse = "Semua Mata Kuliah";
-  final String _selectedMonth = "Oktober 2026";
-
-  // Default fallback records for student Ahmad Fauzi
-  final List<Map<String, dynamic>> _records = [
-    {
-      "date": "Sen, 20 Okt 2026",
-      "time": "08:35 WIB",
-      "course": "Pemrograman Web Berbasis Framework",
-      "topic": "Pertemuan 5: State Management & Supabase Realtime",
-      "status": "Hadir",
-      "color": const Color(0xFF15803D),
-      "bgColor": const Color(0xFFDCFCE7),
-      "icon": Icons.check_circle_rounded,
-    },
-    {
-      "date": "Kam, 16 Okt 2026",
-      "time": "10:15 WIB",
-      "course": "Sistem Basis Data Lanjut",
-      "topic": "Pertemuan 4: Optimasi Query & Indexing Postgres",
-      "status": "Hadir",
-      "color": const Color(0xFF15803D),
-      "bgColor": const Color(0xFFDCFCE7),
-      "icon": Icons.check_circle_rounded,
-    },
-    {
-      "date": "Sel, 14 Okt 2026",
-      "time": "13:00 WIB",
-      "course": "Analisis & Perancangan SI",
-      "topic": "Pertemuan 4: Use Case Diagram & Flowchart",
-      "status": "Izin",
-      "color": const Color(0xFF1D4ED8),
-      "bgColor": const Color(0xFFDBEAFE),
-      "icon": Icons.assignment_turned_in_rounded,
-    },
-    {
-      "date": "Sen, 13 Okt 2026",
-      "time": "08:12 WIB",
-      "course": "Pemrograman Web Berbasis Framework",
-      "topic": "Pertemuan 4: Rest API & CRUD Handler",
-      "status": "Hadir",
-      "color": const Color(0xFF15803D),
-      "bgColor": const Color(0xFFDCFCE7),
-      "icon": Icons.check_circle_rounded,
-    },
-    {
-      "date": "Kam, 9 Okt 2026",
-      "time": "10:05 WIB",
-      "course": "Sistem Basis Data Lanjut",
-      "topic": "Pertemuan 3: Normalisasi Relasional",
-      "status": "Hadir",
-      "color": const Color(0xFF15803D),
-      "bgColor": const Color(0xFFDCFCE7),
-      "icon": Icons.check_circle_rounded,
-    },
-    {
-      "date": "Jum, 3 Okt 2026",
-      "time": "-",
-      "course": "Pemrograman Perangkat Bergerak",
-      "topic": "Pertemuan 2: Layout Flutter & State",
-      "status": "Alpa",
-      "color": const Color(0xFFB91C1C),
-      "bgColor": const Color(0xFFFEE2E2),
-      "icon": Icons.cancel_rounded,
-    },
-  ];
+  final String _selectedMonth = "Bulan Ini";
 
   static String _monthName(int month) {
     const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
@@ -177,7 +113,7 @@ class _HistoryTabState extends State<HistoryTab> {
       }
       if (list.isNotEmpty) return list;
     }
-    return _records;
+    return [];
   }
 
   int _countStatus(String status) {

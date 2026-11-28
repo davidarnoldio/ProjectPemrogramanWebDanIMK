@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:ug_attendance_mobile/services/api_service.dart';
 import 'package:ug_attendance_mobile/widgets/batik_widgets.dart';
 
@@ -20,15 +22,98 @@ class PermissionScreen extends StatefulWidget {
 
 class _PermissionScreenState extends State<PermissionScreen> {
   final ApiService _apiService = ApiService();
+  final ImagePicker _imagePicker = ImagePicker();
   String _selectedType = "IZIN"; // "IZIN" or "SAKIT"
   final TextEditingController _reasonController = TextEditingController();
-  final TextEditingController _attachmentController = TextEditingController(
-    text: "https://gunadarma.ac.id/uploads/surat_keterangan_dokter_10124001.pdf",
-  );
-  String _attachedFileName = "Surat_Keterangan_Dokter_Klinik_UG.pdf";
-  String _attachedFileSize = "1.2 MB • Dokumen Resmi";
+  final TextEditingController _attachmentController = TextEditingController();
+  String _attachedFileName = "Belum ada lampiran dipilih";
+  String _attachedFileSize = "Opsional • Foto atau dokumen pendukung";
   bool _isLoading = false;
   bool _showCustomUrl = false;
+
+  String? _selectedSessionId;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedSessionId = widget.preselectedSessionId;
+    if (_selectedSessionId == null) {
+      _loadFirstAvailableSession();
+    }
+  }
+
+  Future<void> _loadFirstAvailableSession() async {
+    try {
+      final nim = widget.student["nim"]?.toString();
+      if (nim == null || nim.isEmpty) return;
+      final dash = await _apiService.getStudentDashboard(nim);
+      final active = (dash["activeSessions"] as List<dynamic>?) ?? [];
+      final all = (dash["sessions"] as List<dynamic>?) ?? [];
+      final chosen = active.isNotEmpty ? active.first : (all.isNotEmpty ? all.first : null);
+      if (chosen != null && chosen["id"] != null && mounted) {
+        setState(() {
+          _selectedSessionId = chosen["id"].toString();
+        });
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _pickAndUploadImage(ImageSource source) async {
+    try {
+      final XFile? picked = await _imagePicker.pickImage(
+        source: source,
+        imageQuality: 80,
+        maxWidth: 1600,
+      );
+      if (picked == null) return;
+
+      setState(() {
+        _isLoading = true;
+      });
+
+      final bytes = await picked.readAsBytes();
+      final base64Str = base64Encode(bytes);
+      final ext = picked.name.split('.').last.toLowerCase();
+      final mime = ext == 'png' ? 'image/png' : 'image/jpeg';
+      final dataUri = "data:$mime;base64,$base64Str";
+
+      final uploadRes = await _apiService.uploadAttachment(
+        base64Data: dataUri,
+        fileName: picked.name,
+      );
+
+      if (!mounted) return;
+      if (uploadRes["success"] == true && uploadRes["url"] != null) {
+        final kb = (bytes.length / 1024).toStringAsFixed(0);
+        setState(() {
+          _attachedFileName = picked.name;
+          _attachedFileSize = "$kb KB • Terunggah";
+          _attachmentController.text = uploadRes["url"].toString();
+        });
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(uploadRes["error"] ?? "Gagal mengunggah lampiran."),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text("Gagal memilih gambar: $e"),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
 
   void _showAttachmentPicker() {
     showModalBottomSheet(
@@ -89,11 +174,7 @@ class _PermissionScreenState extends State<PermissionScreen> {
                   subtitle: const Text("Foto langsung surat keterangan fisik Anda", style: TextStyle(fontSize: 11)),
                   onTap: () {
                     Navigator.pop(context);
-                    setState(() {
-                      _attachedFileName = "Foto_Surat_Dokter_Kamera_${widget.student['nim']}.jpg";
-                      _attachedFileSize = "2.1 MB • Foto Kamera";
-                      _attachmentController.text = "https://gunadarma.ac.id/uploads/surat_kamera_${widget.student['nim']}.jpg";
-                    });
+                    _pickAndUploadImage(ImageSource.camera);
                   },
                 ),
                 ListTile(
@@ -112,34 +193,7 @@ class _PermissionScreenState extends State<PermissionScreen> {
                   subtitle: const Text("Pilih berkas/gambar dari galeri HP", style: TextStyle(fontSize: 11)),
                   onTap: () {
                     Navigator.pop(context);
-                    setState(() {
-                      _attachedFileName = "Surat_Dokter_RS_Bunda_${widget.student['nim']}.jpg";
-                      _attachedFileSize = "1.8 MB • Gambar JPG";
-                      _attachmentController.text = "https://gunadarma.ac.id/uploads/surat_dokter_rs_bunda.jpg";
-                    });
-                  },
-                ),
-                ListTile(
-                  leading: Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFEF3C7),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Icon(Icons.picture_as_pdf_rounded, color: Color(0xFFB45309)),
-                  ),
-                  title: const Text(
-                    "Surat Keterangan Sakit Klinik Gunadarma",
-                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: Color(0xFF0F172A)),
-                  ),
-                  subtitle: const Text("Format PDF resmi berstempel klinik", style: TextStyle(fontSize: 11)),
-                  onTap: () {
-                    Navigator.pop(context);
-                    setState(() {
-                      _attachedFileName = "Surat_Keterangan_Sakit_Klinik_UG.pdf";
-                      _attachedFileSize = "850 KB • Dokumen PDF";
-                      _attachmentController.text = "https://gunadarma.ac.id/uploads/surat_sakit_klinik_ug.pdf";
-                    });
+                    _pickAndUploadImage(ImageSource.gallery);
                   },
                 ),
               ],
@@ -167,9 +221,28 @@ class _PermissionScreenState extends State<PermissionScreen> {
     });
 
     try {
-      final sessionId = widget.preselectedSessionId ??
-          "55555555-5555-5555-5555-555555555501"; // Fallback to active demo session
-      final studentId = widget.student["id"] ?? "44444444-4444-4444-4444-444444444401";
+      final sessionId = _selectedSessionId ?? widget.preselectedSessionId;
+      final studentId = widget.student["id"]?.toString();
+      if (sessionId == null || sessionId.isEmpty) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text("Belum ada sesi perkuliahan aktif/tersedia untuk pengajuan izin."),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+      if (studentId == null || studentId.isEmpty) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text("Identitas mahasiswa tidak valid. Silakan login ulang."),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
 
       final res = await _apiService.submitPermission(
         sessionId: sessionId,

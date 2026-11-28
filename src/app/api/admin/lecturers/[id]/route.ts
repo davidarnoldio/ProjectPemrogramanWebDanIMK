@@ -4,10 +4,10 @@ import { dbStore } from "@/lib/store";
 
 export async function PUT(
   req: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { id } = params;
+    const { id } = await params;
     const body = await req.json();
     const { nidn, name, department, email, phone } = body;
 
@@ -23,16 +23,21 @@ export async function PUT(
 
     // In-memory update
     const idx = dbStore.lecturers.findIndex((l) => l.id === id);
-    if (idx !== -1) {
-      dbStore.lecturers[idx] = {
-        ...dbStore.lecturers[idx],
-        ...(nidn && { nidn }),
-        ...(name && { name }),
-        ...(department && { department }),
-        ...(email && { email }),
-        ...(phone !== undefined && { phone }),
-      };
+    if (idx === -1) {
+      return NextResponse.json(
+        { error: "Dosen tidak ditemukan" },
+        { status: 404 }
+      );
     }
+
+    dbStore.lecturers[idx] = {
+      ...dbStore.lecturers[idx],
+      ...(nidn && { nidn }),
+      ...(name && { name }),
+      ...(department && { department }),
+      ...(email && { email }),
+      ...(phone !== undefined && { phone }),
+    };
 
     return NextResponse.json({
       message: "Data dosen berhasil diperbarui",
@@ -45,10 +50,18 @@ export async function PUT(
 
 export async function DELETE(
   req: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { id } = params;
+    const { id } = await params;
+
+    const target = dbStore.lecturers.find((l) => l.id === id);
+    if (!target) {
+      return NextResponse.json(
+        { error: "Dosen tidak ditemukan" },
+        { status: 404 }
+      );
+    }
 
     // Supabase delete
     try {
@@ -59,6 +72,7 @@ export async function DELETE(
 
     // In-memory delete
     dbStore.lecturers = dbStore.lecturers.filter((l) => l.id !== id);
+    dbStore.lecturerPasswords.delete(target.nidn.toLowerCase());
 
     return NextResponse.json({ message: "Data dosen berhasil dihapus" });
   } catch (error: any) {

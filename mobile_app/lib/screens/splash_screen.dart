@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ug_attendance_mobile/screens/login_screen.dart';
 import 'package:ug_attendance_mobile/screens/home_screen.dart';
+import 'package:ug_attendance_mobile/services/api_service.dart';
 import 'package:ug_attendance_mobile/widgets/aesthetic_page.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -53,7 +54,12 @@ class _SplashScreenState extends State<SplashScreen>
     try {
       final prefs = await SharedPreferences.getInstance();
       final sessionStr = prefs.getString("student_session");
-      if (sessionStr != null && sessionStr.isNotEmpty) {
+      final tokenStr = prefs.getString("auth_token");
+      if (sessionStr != null &&
+          sessionStr.isNotEmpty &&
+          tokenStr != null &&
+          tokenStr.isNotEmpty) {
+        ApiService.authToken = tokenStr;
         final student = jsonDecode(sessionStr) as Map<String, dynamic>;
         if (mounted) {
           Navigator.pushReplacement(

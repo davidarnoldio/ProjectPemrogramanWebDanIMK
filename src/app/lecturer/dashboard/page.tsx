@@ -36,9 +36,7 @@ export default function LecturerDashboardPage() {
   const [sessions, setSessions] = useState<any[]>([]);
   const [courses, setCourses] = useState<any[]>([]);
   const [lecturers, setLecturers] = useState<any[]>([]);
-  const [selectedLecturerId, setSelectedLecturerId] = useState<string>(
-    "11111111-1111-1111-1111-111111111102" // Rina Wijaya, S.T., M.Kom.
-  );
+  const [selectedLecturerId, setSelectedLecturerId] = useState<string>("");
   const [loading, setLoading] = useState(true);
 
   // Notification Banner
@@ -84,23 +82,31 @@ export default function LecturerDashboardPage() {
   const fetchData = async () => {
     try {
       setLoading(true);
-      const [schedRes, sessRes, lectRes, courseRes] = await Promise.all([
+      const [schedRes, sessRes, lectRes, courseRes, meRes] = await Promise.all([
         fetch("/api/admin/schedules"),
         fetch("/api/lecturer/sessions"),
         fetch("/api/admin/lecturers"),
         fetch("/api/admin/courses"),
+        fetch("/api/auth/me"),
       ]);
 
-      const [schedData, sessData, lectData, courseData] = await Promise.all([
+      const [schedData, sessData, lectData, courseData, meData] = await Promise.all([
         schedRes.json(),
         sessRes.json(),
         lectRes.json(),
         courseRes.json(),
+        meRes.ok ? meRes.json() : Promise.resolve(null),
       ]);
 
       setSchedules(Array.isArray(schedData) ? schedData : []);
       setSessions(Array.isArray(sessData) ? sessData : []);
-      setLecturers(Array.isArray(lectData) ? lectData : []);
+      const validLecturers = Array.isArray(lectData) ? lectData : [];
+      setLecturers(validLecturers);
+      if (meData?.authenticated && meData?.user?.role === "LECTURER" && meData?.user?.id) {
+        setSelectedLecturerId(meData.user.id);
+      } else if (validLecturers.length > 0 && !selectedLecturerId) {
+        setSelectedLecturerId(validLecturers[0].id);
+      }
       const validCourses = Array.isArray(courseData) ? courseData : [];
       setCourses(validCourses);
 
@@ -116,6 +122,7 @@ export default function LecturerDashboardPage() {
 
   useEffect(() => {
     fetchData();
+    const interval = setInterval(fetchData, 3000);
 
     try {
       const stored = localStorage.getItem("ug_lecturer_session");
@@ -126,6 +133,8 @@ export default function LecturerDashboardPage() {
         }
       }
     } catch (_) {}
+
+    return () => clearInterval(interval);
   }, []);
 
   // Filter schedules for the selected lecturer

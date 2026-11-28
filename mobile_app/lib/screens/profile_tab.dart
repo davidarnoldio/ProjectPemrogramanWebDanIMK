@@ -20,11 +20,11 @@ class ProfileTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final studentName = student["name"] ?? "Ahmad Fauzi";
-    final studentNim = student["nim"] ?? "10124001";
-    final classGroup = student["class_group"] ?? "2KA01";
-    final department = student["department"] ?? "Sistem Informasi";
-    final parentPhone = student["parent_phone"] ?? "6281299990001";
+    final studentName = student["name"] ?? "Mahasiswa";
+    final studentNim = student["nim"] ?? "-";
+    final classGroup = student["class_group"] ?? "-";
+    final department = student["department"] ?? "-";
+    final parentPhone = student["parent_phone"] ?? "-";
 
     return Scaffold(
       backgroundColor: Colors.transparent,

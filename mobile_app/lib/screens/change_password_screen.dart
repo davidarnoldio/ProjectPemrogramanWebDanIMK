@@ -52,6 +52,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       final res = await _apiService.changePassword(
         nim: widget.nim,
         newPassword: newPassword,
+        currentPassword: widget.nim,
       );
 
       if (res["success"] == true) {

@@ -1,9 +1,24 @@
 import { NextResponse } from "next/server";
 import { dbStore } from "@/lib/store";
+import { getSession } from "@/lib/auth";
 
 export async function GET(req: Request) {
+  const session = await getSession(req);
+  if (!session) {
+    return NextResponse.json({ error: "Sesi tidak valid. Silakan login terlebih dahulu." }, { status: 401 });
+  }
+
   const url = new URL(req.url);
-  const nim = url.searchParams.get("nim") || "10124001"; // Default to Ahmad Fauzi
+  const requestedNim = url.searchParams.get("nim");
+  const nim = session.role === "STUDENT" ? session.identifier : requestedNim;
+
+  if (!nim) {
+    return NextResponse.json({ error: "NIM Mahasiswa wajib disertakan" }, { status: 400 });
+  }
+
+  if (session.role === "STUDENT" && requestedNim && requestedNim !== session.identifier) {
+    return NextResponse.json({ error: "Akses ditolak: Anda hanya dapat melihat data akun sendiri." }, { status: 403 });
+  }
 
   const student = dbStore.students.find((s) => s.nim === nim);
   if (!student) {
@@ -29,10 +44,18 @@ export async function GET(req: Request) {
   // Get student attendances
   const attendances = dbStore.attendances.filter((a) => a.student_id === student.id);
 
-  // Attendance stats
-  const totalCompletedSessions = sessions.filter((s) => s.status === "CLOSED").length || 1;
+  // Attendance stats (count HADIR, IZIN, SAKIT across completed or recorded sessions)
+  const closedSessionsCount = sessions.filter((s) => s.status === "CLOSED").length;
+  const recordedSessionIds = new Set(attendances.map((a) => a.session_id));
+  const totalEvaluatedSessions = Math.max(closedSessionsCount, recordedSessionIds.size);
   const presentCount = attendances.filter((a) => a.status === "HADIR").length;
-  const attendanceRate = Math.round((presentCount / Math.max(totalCompletedSessions, 1)) * 100);
+  const excusedCount = attendances.filter(
+    (a) => a.status === "IZIN" || a.status === "SAKIT"
+  ).length;
+  const attendanceRate =
+    totalEvaluatedSessions === 0
+      ? 0
+      : Math.round(((presentCount + excusedCount) / totalEvaluatedSessions) * 100);
 
   // Open sessions available right now for scanning
   const activeSessions = sessions.filter((s) => s.status === "OPEN");

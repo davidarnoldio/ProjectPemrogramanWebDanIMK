@@ -5,10 +5,10 @@ import { signSessionToken, setSessionCookie } from "@/lib/auth";
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    const { email, identifier, password, role } = body;
+    const { email, identifier, nim, password, role } = body;
 
     // Normalizing inputs
-    const inputIdentifier = (identifier || email || "").toString().trim().toLowerCase();
+    const inputIdentifier = (identifier || email || nim || "").toString().trim().toLowerCase();
     const inputPassword = (password || "").toString().trim();
 
     if (!inputIdentifier || !inputPassword) {
@@ -36,12 +36,9 @@ export async function POST(req: Request) {
         );
       }
 
-      // Admin default valid password list
-      const validAdminPasswords = ["admin123", "adminkampus123", "Gunadarma2026!"];
-      const isValidPassword =
-        validAdminPasswords.includes(inputPassword) ||
-        inputPassword === "admin" ||
-        inputPassword.length >= 6; // Allow reasonable length for custom password
+      // Admin valid password check (env override or default admin123)
+      const expectedAdminPassword = process.env.ADMIN_PASSWORD || "admin123";
+      const isValidPassword = inputPassword === expectedAdminPassword;
 
       if (!isValidPassword) {
         return NextResponse.json(
@@ -88,12 +85,11 @@ export async function POST(req: Request) {
         );
       }
 
-      // Password is valid if matches NIDN (default) or strong demo password
+      // Password is valid if matches stored password (default is NIDN)
+      const storedLecturerPassword = dbStore.getLecturerPassword(lecturer.nidn);
       const isPasswordValid =
-        inputPassword === lecturer.nidn ||
-        inputPassword === "dosen123" ||
-        inputPassword === "Gunadarma2026!" ||
-        inputPassword.length >= 6;
+        inputPassword === storedLecturerPassword ||
+        inputPassword === lecturer.nidn;
 
       if (!isPasswordValid) {
         return NextResponse.json(
@@ -129,12 +125,9 @@ export async function POST(req: Request) {
     );
 
     if (student) {
-      // Default password is NIM
-      const isPasswordValid =
-        inputPassword === student.nim ||
-        inputPassword === "mahasiswa123" ||
-        inputPassword === "Gunadarma2026!" ||
-        inputPassword.length >= 6;
+      // Check against stored password (default is NIM)
+      const storedStudentPassword = dbStore.getStudentPassword(student.nim);
+      const isPasswordValid = inputPassword === storedStudentPassword;
 
       if (!isPasswordValid) {
         return NextResponse.json(
@@ -151,6 +144,10 @@ export async function POST(req: Request) {
         identifier: student.nim,
       };
 
+      const mustChangePassword =
+        !dbStore.hasChangedStudentPassword(student.nim) &&
+        inputPassword === student.nim;
+
       const token = await signSessionToken(user, 48);
       const res = NextResponse.json({
         success: true,
@@ -158,7 +155,7 @@ export async function POST(req: Request) {
         student,
         user,
         token,
-        mustChangePassword: inputPassword === student.nim,
+        mustChangePassword,
       });
       setSessionCookie(res, token, 48);
       return res;

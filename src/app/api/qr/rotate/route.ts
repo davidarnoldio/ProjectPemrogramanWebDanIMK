@@ -14,6 +14,11 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Session ID wajib dikirim" }, { status: 400 });
     }
 
+    const sessionIdx = dbStore.sessions.findIndex((s) => s.id === sessionId);
+    if (sessionIdx === -1) {
+      return NextResponse.json({ error: "Sesi perkuliahan tidak ditemukan" }, { status: 404 });
+    }
+
     // 1. Generate unique cryptographic HMAC-SHA256 token
     const timestamp = Date.now();
     const randomSalt = crypto.randomBytes(16).toString("hex");
@@ -46,31 +51,16 @@ export async function POST(req: Request) {
     }
 
     // 5. Update in-memory store
-    const sessionIdx = dbStore.sessions.findIndex((s) => s.id === sessionId);
-    if (sessionIdx !== -1) {
-      dbStore.sessions[sessionIdx].status = "OPEN";
-      dbStore.sessions[sessionIdx].active_qr_token = hmacToken;
-      dbStore.sessions[sessionIdx].token_expires_at = expiresAt;
-    } else {
-      // If session not found, create one or register it
-      dbStore.sessions.push({
-        id: sessionId,
-        class_id: dbStore.classes[0]?.id || "default",
-        meeting_number: 1,
-        topic: "Perkuliahan Tatap Muka",
-        status: "OPEN",
-        active_qr_token: hmacToken,
-        token_expires_at: expiresAt,
-        started_at: new Date().toISOString(),
-      });
-    }
+    dbStore.sessions[sessionIdx].status = "OPEN";
+    dbStore.sessions[sessionIdx].active_qr_token = hmacToken;
+    dbStore.sessions[sessionIdx].token_expires_at = expiresAt;
 
     return NextResponse.json({
       success: true,
       sessionId,
       token: hmacToken,
       expiresAt,
-      validitySeconds: 7,
+      validitySeconds: 12,
       rotationIntervalSeconds: 5,
       timestamp,
     });

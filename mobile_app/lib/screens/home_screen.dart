@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:ug_attendance_mobile/screens/home_tab.dart';
 import 'package:ug_attendance_mobile/screens/schedule_tab.dart';
@@ -21,12 +22,25 @@ class _HomeScreenState extends State<HomeScreen> {
   int _currentIndex = 0;
   Map<String, dynamic>? _dashboardData;
   late Map<String, dynamic> _currentStudent;
+  Timer? _syncTimer;
 
   @override
   void initState() {
     super.initState();
     _currentStudent = Map<String, dynamic>.from(widget.student);
     _loadDashboard();
+    // Auto-sync every 3 seconds to keep mobile and web synchronized in real-time
+    _syncTimer = Timer.periodic(const Duration(seconds: 3), (_) {
+      if (mounted) {
+        _loadDashboardSilently();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _syncTimer?.cancel();
+    super.dispose();
   }
 
   Future<void> _loadDashboard() async {
@@ -43,6 +57,23 @@ class _HomeScreenState extends State<HomeScreen> {
       }
     } catch (e) {
       debugPrint("Failed to load student dashboard: $e");
+    }
+  }
+
+  Future<void> _loadDashboardSilently() async {
+    try {
+      final nim = (_currentStudent["nim"] ?? "10124001").toString();
+      final data = await ApiService().getStudentDashboard(nim);
+      if (mounted) {
+        setState(() {
+          _dashboardData = data;
+          if (data["student"] != null && data["student"] is Map) {
+            _currentStudent = Map<String, dynamic>.from(data["student"]);
+          }
+        });
+      }
+    } catch (_) {
+      // Silently ignore temporary poll disconnects
     }
   }
 

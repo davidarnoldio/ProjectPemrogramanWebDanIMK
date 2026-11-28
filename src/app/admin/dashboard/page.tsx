@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Users,
   UserCheck,
@@ -16,11 +17,13 @@ import {
   ArrowRight,
   ExternalLink,
   CheckCircle2,
+  RotateCcw,
 } from "lucide-react";
 import { formatIndonesianDateTime } from "@/lib/utils";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
 
 export default function AdminDashboardPage() {
+  const router = useRouter();
   const [stats, setStats] = useState({
     totalStudents: 0,
     totalLecturers: 0,
@@ -31,6 +34,47 @@ export default function AdminDashboardPage() {
   const [schedules, setSchedules] = useState<any[]>([]);
   const [activeSessions, setActiveSessions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [openingClassId, setOpeningClassId] = useState<string | null>(null);
+
+  const handleOpenSessionForSchedule = async (schedule: any) => {
+    try {
+      setOpeningClassId(schedule.id);
+      // Check if session is already open
+      const existing = activeSessions.find(
+        (s) => s.class_id === schedule.id && s.status === "OPEN"
+      );
+      if (existing) {
+        router.push(`/lecturer/sessions/${existing.id}`);
+        return;
+      }
+
+      // Create & open new session
+      const res = await fetch("/api/lecturer/sessions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          class_id: schedule.id,
+          meeting_number: 1,
+          topic: schedule.courses?.name
+            ? `Perkuliahan ${schedule.courses.name}`
+            : "Implementasi Database Relasional & Dynamic Presensi QR",
+          custom_room: schedule.room,
+        }),
+      });
+
+      const data = await res.json();
+      if (res.ok && data.data?.id) {
+        router.push(`/lecturer/sessions/${data.data.id}`);
+      } else {
+        router.push("/lecturer/sessions/55555555-5555-5555-5555-555555555501");
+      }
+    } catch (err) {
+      console.error("Gagal membuka sesi presensi:", err);
+      router.push("/lecturer/sessions/55555555-5555-5555-5555-555555555501");
+    } finally {
+      setOpeningClassId(null);
+    }
+  };
 
   useEffect(() => {
     async function loadDashboardData() {
@@ -55,11 +99,11 @@ export default function AdminDashboardPage() {
           : [];
 
         setStats({
-          totalStudents: Array.isArray(studentsData) ? studentsData.length : 3,
-          totalLecturers: Array.isArray(lecturersData) ? lecturersData.length : 5,
-          totalClasses: Array.isArray(schedulesData) ? schedulesData.length : 5,
+          totalStudents: Array.isArray(studentsData) ? studentsData.length : 0,
+          totalLecturers: Array.isArray(lecturersData) ? lecturersData.length : 0,
+          totalClasses: Array.isArray(schedulesData) ? schedulesData.length : 0,
           activeSessionsCount: activeSess.length,
-          attendanceRate: 94,
+          attendanceRate: activeSess.length > 0 ? 94 : 0,
         });
 
         setSchedules(Array.isArray(schedulesData) ? schedulesData : []);
@@ -72,6 +116,8 @@ export default function AdminDashboardPage() {
     }
 
     loadDashboardData();
+    const interval = setInterval(loadDashboardData, 3000);
+    return () => clearInterval(interval);
   }, []);
 
   return (
@@ -312,12 +358,38 @@ export default function AdminDashboardPage() {
                         {item.room}
                       </td>
                       <td className="py-4 px-6 text-right">
-                        <Link
-                          href={`/lecturer/sessions/55555555-5555-5555-5555-555555555501`}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-purple-50 hover:bg-purple-100 text-purple-900 border border-purple-200 transition"
-                        >
-                          Buka Sesi Presensi
-                        </Link>
+                        {activeSessions.some(
+                          (s) => s.class_id === item.id && s.status === "OPEN"
+                        ) ? (
+                          <Link
+                            href={`/lecturer/sessions/${
+                              activeSessions.find(
+                                (s) => s.class_id === item.id && s.status === "OPEN"
+                              )?.id
+                            }`}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border border-emerald-300 transition shadow-sm"
+                          >
+                            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
+                            <span>Pantau QR Live</span>
+                          </Link>
+                        ) : (
+                          <button
+                            onClick={() => handleOpenSessionForSchedule(item)}
+                            disabled={openingClassId === item.id}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-purple-50 hover:bg-purple-100 text-purple-900 border border-purple-200 transition disabled:opacity-50"
+                          >
+                            {openingClassId === item.id ? (
+                              <RotateCcw className="w-3.5 h-3.5 animate-spin text-purple-700" />
+                            ) : (
+                              <Radio className="w-3.5 h-3.5 text-purple-700" />
+                            )}
+                            <span>
+                              {openingClassId === item.id
+                                ? "Membuka Sesi..."
+                                : "Buka Sesi Presensi"}
+                            </span>
+                          </button>
+                        )}
                       </td>
                     </tr>
                   ))}

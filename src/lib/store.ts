@@ -9,53 +9,7 @@ import {
 } from "./supabase";
 
 // In-Memory Seed Store matching supabase/schema_and_seed.sql
-export const initialLecturers: Lecturer[] = [
-  {
-    id: "11111111-1111-1111-1111-111111111101",
-    nidn: "0412088501",
-    name: "Dr. Budi Santoso, S.Kom., M.M.S.I.",
-    department: "Sistem Informasi",
-    email: "budi.santoso@dosenkampus.com",
-    phone: "6281210000001",
-    created_at: new Date().toISOString(),
-  },
-  {
-    id: "11111111-1111-1111-1111-111111111102",
-    nidn: "0425039002",
-    name: "Rina Wijaya, S.T., M.Kom.",
-    department: "Sistem Informasi",
-    email: "rina.wijaya@dosenkampus.com",
-    phone: "6281210000002",
-    created_at: new Date().toISOString(),
-  },
-  {
-    id: "11111111-1111-1111-1111-111111111103",
-    nidn: "0410118803",
-    name: "Hendra Kusuma, S.Kom., M.T.I.",
-    department: "Teknik Informatika",
-    email: "hendra.kusuma@dosenkampus.com",
-    phone: "6281210000003",
-    created_at: new Date().toISOString(),
-  },
-  {
-    id: "11111111-1111-1111-1111-111111111104",
-    nidn: "0405079204",
-    name: "Siti Aminah, S.Si., M.Kom.",
-    department: "Sistem Informasi",
-    email: "siti.aminah@dosenkampus.com",
-    phone: "6281210000004",
-    created_at: new Date().toISOString(),
-  },
-  {
-    id: "11111111-1111-1111-1111-111111111105",
-    nidn: "0419018705",
-    name: "Arif Rahman Hakim, S.Kom., M.Sc.",
-    department: "Teknik Informatika",
-    email: "arif.hakim@dosenkampus.com",
-    phone: "6281210000005",
-    created_at: new Date().toISOString(),
-  },
-];
+export const initialLecturers: Lecturer[] = [];
 
 export const initialCourses: Course[] = [
   {
@@ -95,41 +49,10 @@ export const initialCourses: Course[] = [
   },
 ];
 
-// In-Memory Teaching Schedules Store (Dikosongkan agar Dosen mengunggah/menginput manual)
+// In-Memory Teaching Schedules Store (Kosong agar diinput/diunggah melalui Portal Admin/Dosen)
 export const initialClasses: ClassSchedule[] = [];
 
-export const initialStudents: Student[] = [
-  {
-    id: "44444444-4444-4444-4444-444444444401",
-    nim: "10124001",
-    name: "Ahmad Fauzi",
-    department: "Sistem Informasi",
-    class_group: "2KA01",
-    semester: 4,
-    parent_phone: "6281299990001",
-    created_at: new Date().toISOString(),
-  },
-  {
-    id: "44444444-4444-4444-4444-444444444402",
-    nim: "10124002",
-    name: "Nadya Putri Utami",
-    department: "Sistem Informasi",
-    class_group: "2KA01",
-    semester: 4,
-    parent_phone: "6281299990002",
-    created_at: new Date().toISOString(),
-  },
-  {
-    id: "44444444-4444-4444-4444-444444444403",
-    nim: "10124003",
-    name: "Rizky Ramadhan",
-    department: "Sistem Informasi",
-    class_group: "2KA02",
-    semester: 4,
-    parent_phone: "6281299990003",
-    created_at: new Date().toISOString(),
-  },
-];
+export const initialStudents: Student[] = [];
 
 export interface Enrollment {
   id: string;
@@ -250,7 +173,6 @@ class DatabaseStore {
   }
 
   isValidToken(sessionId: string, token: string, activeToken?: string | null): boolean {
-    if (token === "INITIAL_UG_QR_TOKEN_DEMO") return true;
     if (activeToken && token === activeToken) return true;
 
     const sessionMap = this.validTokens.get(sessionId);
@@ -262,6 +184,30 @@ class DatabaseStore {
     // Generous buffer: allow up to 4 seconds of network/clock drift tolerance
     return Date.now() <= expiresAt + 4000;
   }
+
+  // Per-account password store for local/in-memory authentication
+  studentPasswords: Map<string, string> = new Map();
+  lecturerPasswords: Map<string, string> = new Map();
+
+  getStudentPassword(nim: string): string {
+    return this.studentPasswords.get(nim.toLowerCase()) || nim;
+  }
+
+  setStudentPassword(nim: string, newPassword: string): void {
+    this.studentPasswords.set(nim.toLowerCase(), newPassword);
+  }
+
+  hasChangedStudentPassword(nim: string): boolean {
+    return this.studentPasswords.has(nim.toLowerCase());
+  }
+
+  getLecturerPassword(nidn: string): string {
+    return this.lecturerPasswords.get(nidn.toLowerCase()) || nidn;
+  }
+
+  setLecturerPassword(nidn: string, newPassword: string): void {
+    this.lecturerPasswords.set(nidn.toLowerCase(), newPassword);
+  }
 }
 
 // Ensure singleton across Next.js dev reloads
@@ -270,14 +216,12 @@ declare global {
   var __ug_db_store: DatabaseStore | undefined;
 }
 
-if (!global.__ug_db_store || typeof (global.__ug_db_store as any).isValidToken !== "function") {
+if (
+  !global.__ug_db_store ||
+  typeof (global.__ug_db_store as any).isValidToken !== "function" ||
+  typeof (global.__ug_db_store as any).getStudentPassword !== "function"
+) {
   global.__ug_db_store = new DatabaseStore();
-} else {
-  // Synchronize on reload so empty dummy teaching schedules take effect immediately
-  global.__ug_db_store.classes = [...initialClasses];
-  global.__ug_db_store.enrollments = [...initialEnrollments];
-  global.__ug_db_store.sessions = [...initialSessions];
-  global.__ug_db_store.attendances = [...initialAttendances];
 }
 
 export const dbStore = global.__ug_db_store;

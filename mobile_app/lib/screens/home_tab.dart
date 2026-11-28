@@ -44,15 +44,36 @@ class HomeTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final studentName = student["name"] ?? "Ahmad Fauzi";
+    final studentName = student["name"] ?? "Mahasiswa";
     final firstName = studentName.toString().split(" ").first;
 
     final stats = dashboardData?["stats"] as Map<String, dynamic>?;
-    final double rawAttendanceRate =
-        (stats?["attendanceRate"] as num?)?.toDouble() ?? 92.4;
-    final double attendanceRate = rawAttendanceRate > 0 ? rawAttendanceRate : 92.4;
+    final double attendanceRate =
+        (stats?["attendanceRate"] as num?)?.toDouble() ?? 0.0;
     final double progressValue = (attendanceRate / 100.0).clamp(0.0, 1.0);
     final schedulesList = (dashboardData?["schedules"] as List<dynamic>?) ?? [];
+    final activeSessionsList =
+        (dashboardData?["activeSessions"] as List<dynamic>?) ?? [];
+    final attendancesList =
+        (dashboardData?["attendances"] as List<dynamic>?) ?? [];
+    final allSessionsList =
+        (dashboardData?["sessions"] as List<dynamic>?) ?? [];
+
+    // Detect if there is an active session that hasn't been scanned by this student
+    dynamic unattemptedActiveSession;
+    try {
+      unattemptedActiveSession = activeSessionsList.firstWhere(
+        (sess) {
+          final sessId = sess["id"];
+          return !attendancesList.any(
+            (a) => a["session_id"] == sessId && a["status"] == "HADIR",
+          );
+        },
+        orElse: () => null,
+      );
+    } catch (_) {
+      unattemptedActiveSession = null;
+    }
 
     final formattedDate = _formatIndonesianDate();
 
@@ -236,6 +257,117 @@ class HomeTab extends StatelessWidget {
 
                   const SizedBox(height: 16),
 
+                  // Live Active Attendance Alert Banner (Synchronized in Real-Time with Web)
+                  if (unattemptedActiveSession != null) ...[
+                    GestureDetector(
+                      onTap: onOpenScanner,
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFF047857), Color(0xFF10B981)],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          borderRadius: BorderRadius.circular(20),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFF10B981).withValues(alpha: 0.35),
+                              blurRadius: 16,
+                              offset: const Offset(0, 6),
+                            ),
+                          ],
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 44,
+                              height: 44,
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.20),
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: const Center(
+                                child: Icon(
+                                  Icons.qr_code_scanner_rounded,
+                                  color: Colors.white,
+                                  size: 24,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Container(
+                                        width: 8,
+                                        height: 8,
+                                        decoration: const BoxDecoration(
+                                          color: Color(0xFFFDE047),
+                                          shape: BoxShape.circle,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      const Text(
+                                        "SESI PRESENSI AKTIF",
+                                        style: TextStyle(
+                                          color: Color(0xFFD1FAE5),
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w900,
+                                          letterSpacing: 0.5,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    unattemptedActiveSession["classes"]?["courses"]?["name"] ??
+                                        unattemptedActiveSession["topic"] ??
+                                        "Mata Kuliah Berlangsung",
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFDE047),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: const Row(
+                                children: [
+                                  Text(
+                                    "Scan",
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 12.5,
+                                      color: Color(0xFF065F46),
+                                    ),
+                                  ),
+                                  SizedBox(width: 3),
+                                  Icon(Icons.arrow_forward_rounded, size: 14, color: Color(0xFF065F46)),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+
                   // 3. Attendance Gauge Card (Solid White Card + Emerald Ring)
                   Container(
                     width: double.infinity,
@@ -383,6 +515,67 @@ class HomeTab extends StatelessWidget {
                       final courseRoom =
                           "Kelas ${item["class_name"] ?? student["class_group"] ?? "2KA01"}";
 
+                      final classId = item["id"];
+                      dynamic matchingAttendance;
+                      try {
+                        matchingAttendance = attendancesList.firstWhere(
+                          (att) {
+                            final sess = allSessionsList.firstWhere(
+                              (s) => s["id"] == att["session_id"],
+                              orElse: () => null,
+                            );
+                            return sess != null && sess["class_id"] == classId;
+                          },
+                          orElse: () => null,
+                        );
+                      } catch (_) {
+                        matchingAttendance = null;
+                      }
+
+                      dynamic matchingActiveSession;
+                      try {
+                        matchingActiveSession = activeSessionsList.firstWhere(
+                          (sess) =>
+                              sess["class_id"] == classId &&
+                              sess["status"] == "OPEN",
+                          orElse: () => null,
+                        );
+                      } catch (_) {
+                        matchingActiveSession = null;
+                      }
+
+                      String badgeText = "Menunggu";
+                      bool isHadir = false;
+                      Color badgeColor = const Color(0xFF64748B);
+                      Color badgeBgColor = const Color(0xFFF1F5F9);
+
+                      if (matchingAttendance != null) {
+                        final status = (matchingAttendance["status"] ?? "HADIR")
+                            .toString()
+                            .toUpperCase();
+                        if (status == "HADIR") {
+                          badgeText = "Hadir";
+                          isHadir = true;
+                          badgeColor = const Color(0xFF15803D);
+                          badgeBgColor = const Color(0xFFDCFCE7);
+                        } else if (status == "IZIN") {
+                          badgeText = "Izin";
+                          isHadir = false;
+                          badgeColor = const Color(0xFF1D4ED8);
+                          badgeBgColor = const Color(0xFFDBEAFE);
+                        } else if (status == "SAKIT") {
+                          badgeText = "Sakit";
+                          isHadir = false;
+                          badgeColor = const Color(0xFFB45309);
+                          badgeBgColor = const Color(0xFFFEF3C7);
+                        }
+                      } else if (matchingActiveSession != null) {
+                        badgeText = "Live (Scan)";
+                        isHadir = false;
+                        badgeColor = const Color(0xFF7E22CE);
+                        badgeBgColor = const Color(0xFFF3E8FF);
+                      }
+
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 10),
                         child: _buildCourseCard(
@@ -390,8 +583,10 @@ class HomeTab extends StatelessWidget {
                           title: courseName,
                           time: courseTime,
                           room: courseRoom,
-                          badgeText: 'Hadir',
-                          isHadir: true,
+                          badgeText: badgeText,
+                          isHadir: isHadir,
+                          badgeColor: badgeColor,
+                          badgeBgColor: badgeBgColor,
                         ),
                       );
                     }),
@@ -581,7 +776,14 @@ class HomeTab extends StatelessWidget {
     required String room,
     required String badgeText,
     required bool isHadir,
+    Color? badgeColor,
+    Color? badgeBgColor,
   }) {
+    final effectiveBgColor =
+        badgeBgColor ?? (isHadir ? const Color(0xFFDCFCE7) : const Color(0xFFF1F5F9));
+    final effectiveTextColor =
+        badgeColor ?? (isHadir ? const Color(0xFF15803D) : const Color(0xFF64748B));
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -646,7 +848,7 @@ class HomeTab extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
             decoration: BoxDecoration(
-              color: isHadir ? const Color(0xFFDCFCE7) : const Color(0xFFF1F5F9),
+              color: effectiveBgColor,
               borderRadius: BorderRadius.circular(20),
             ),
             child: Text(
@@ -654,7 +856,7 @@ class HomeTab extends StatelessWidget {
               style: TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w800,
-                color: isHadir ? const Color(0xFF15803D) : const Color(0xFF64748B),
+                color: effectiveTextColor,
               ),
             ),
           ),

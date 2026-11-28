@@ -15,11 +15,8 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  // Real active master student in system: Ahmad Fauzi (NIM: 10124001, Class: 2KA01)
-  final TextEditingController _nimController =
-      TextEditingController(text: "10124001");
-  final TextEditingController _passwordController =
-      TextEditingController(text: "10124001");
+  final TextEditingController _nimController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
   bool _isLoading = false;
   bool _obscurePassword = true;
   String? _errorMessage;
@@ -47,17 +44,15 @@ class _LoginScreenState extends State<LoginScreen> {
 
       if (!mounted) return;
 
-      if (res["success"] == true) {
-        final student = res["student"] ?? {
-          "id": "44444444-4444-4444-4444-444444444401",
-          "nim": nim,
-          "name": "Ahmad Fauzi",
-          "department": "Sistem Informasi",
-          "class_group": "2KA01",
-          "parent_phone": "6281299990001",
-        };
+      if (res["success"] == true && res["student"] != null) {
+        final student = Map<String, dynamic>.from(res["student"] as Map);
+        final token = res["token"]?.toString();
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString("student_session", jsonEncode(student));
+        if (token != null && token.isNotEmpty) {
+          await prefs.setString("auth_token", token);
+          ApiService.authToken = token;
+        }
 
         final bool mustChangePassword = res["mustChangePassword"] == true;
 
@@ -82,36 +77,15 @@ class _LoginScreenState extends State<LoginScreen> {
           );
         }
       } else {
+        final errorText = (res["error"] ?? res["message"] ?? "NIM atau kata sandi tidak valid.").toString();
         setState(() {
-          _errorMessage = res["error"] ?? res["message"] ?? "NIM atau kata sandi tidak valid.";
+          _errorMessage = errorText;
         });
       }
     } catch (e) {
-      // Offline fallback only for Ahmad Fauzi with correct demo password
-      if (nim == "10124001" && password == "10124001") {
-        final student = {
-          "id": "44444444-4444-4444-4444-444444444401",
-          "nim": "10124001",
-          "name": "Ahmad Fauzi",
-          "department": "Sistem Informasi",
-          "class_group": "2KA01",
-          "semester": 4,
-          "parent_phone": "6281299990001",
-        };
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString("student_session", jsonEncode(student));
-        if (!mounted) return;
-        Navigator.pushReplacement(
-          context,
-          AestheticPageRoute(
-            page: HomeScreen(student: student),
-          ),
-        );
-      } else {
-        setState(() {
-          _errorMessage = "Gagal terhubung ke server kampus: $e";
-        });
-      }
+      setState(() {
+        _errorMessage = "Gagal terhubung ke server kampus: $e";
+      });
     } finally {
       if (mounted) {
         setState(() {
@@ -375,57 +349,6 @@ class _LoginScreenState extends State<LoginScreen> {
                                   color: Color(0xFF581C87),
                                   width: 1.8,
                                 ),
-                              ),
-                            ),
-                          ),
-
-                          const SizedBox(height: 18),
-
-                          // Quick Preset Student Credential Pill
-                          GestureDetector(
-                            onTap: () {
-                              _nimController.text = "10124001";
-                              _passwordController.text = "10124001";
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 9,
-                              ),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFFAF5FF),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: const Color(0xFFE9D5FF),
-                                ),
-                              ),
-                              child: const Row(
-                                children: [
-                                  Icon(
-                                    Icons.bolt_rounded,
-                                    size: 16,
-                                    color: Color(0xFF7E22CE),
-                                  ),
-                                  SizedBox(width: 8),
-                                  Expanded(
-                                    child: Text(
-                                      'Ahmad Fauzi (2KA01) • NIM: 10124001',
-                                      style: TextStyle(
-                                        fontSize: 11.5,
-                                        fontWeight: FontWeight.w700,
-                                        color: Color(0xFF581C87),
-                                      ),
-                                    ),
-                                  ),
-                                  Text(
-                                    'Pilih',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w800,
-                                      color: Color(0xFF7E22CE),
-                                    ),
-                                  ),
-                                ],
                               ),
                             ),
                           ),

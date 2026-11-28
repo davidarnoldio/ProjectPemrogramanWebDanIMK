@@ -42,6 +42,7 @@ export default function DynamicQRProjector({
   onAttendanceScanned,
 }: DynamicQRProjectorProps) {
   const [token, setToken] = useState<string>(initialToken);
+  const [tokenTimestamp, setTokenTimestamp] = useState<number>(0);
   const [expiresAt, setExpiresAt] = useState<string>("");
   const [countdown, setCountdown] = useState<number>(5.0);
   const [isRotating, setIsRotating] = useState<boolean>(false);
@@ -52,6 +53,7 @@ export default function DynamicQRProjector({
 
   const containerRef = useRef<HTMLDivElement>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
+  const prevCountRef = useRef<number>(-1);
 
   // Sound chime synthesizer on scan
   const playChime = () => {
@@ -98,6 +100,7 @@ export default function DynamicQRProjector({
       const data = await res.json();
       if (data.token) {
         setToken(data.token);
+        setTokenTimestamp(data.timestamp || Date.now());
         setExpiresAt(data.expiresAt);
         setCountdown(5.0);
         setRotationCount((prev) => prev + 1);
@@ -135,6 +138,14 @@ export default function DynamicQRProjector({
         const res = await fetch(`/api/lecturer/sessions/${sessionId}`);
         const data = await res.json();
         if (data.attendances) {
+          const newCount = data.attendances.length;
+          if (prevCountRef.current !== -1 && newCount > prevCountRef.current) {
+            playChime();
+            if (onAttendanceScanned && data.attendances[0]) {
+              onAttendanceScanned(data.attendances[0]);
+            }
+          }
+          prevCountRef.current = newCount;
           setLiveAttendances(data.attendances);
         }
       } catch (e) {
@@ -167,10 +178,10 @@ export default function DynamicQRProjector({
       console.warn("Supabase realtime subscription fallback:", realtimeErr);
     }
 
-    // 3. Fallback polling every 3 seconds for 100% reliability
+    // 3. Fallback fast polling every 2 seconds for instantaneous real-time sync
     const pollingTimer = setInterval(() => {
       fetchSessionAttendances();
-    }, 3000);
+    }, 2000);
 
     return () => {
       if (channel) supabase.removeChannel(channel);
@@ -192,14 +203,14 @@ export default function DynamicQRProjector({
   const currentHost =
     typeof window !== "undefined" && window.location.host
       ? window.location.host
-      : "192.168.100.58:3000";
+      : "192.168.100.99:3000";
 
   const qrPayload = JSON.stringify({
     app: "UG_ATTENDANCE",
     s: sessionId,
     t: token,
     m: meetingNumber,
-    ts: Date.now(),
+    ts: tokenTimestamp,
     h: currentHost,
   });
 

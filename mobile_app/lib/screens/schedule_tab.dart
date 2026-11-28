@@ -17,56 +17,25 @@ class ScheduleTab extends StatefulWidget {
 }
 
 class _ScheduleTabState extends State<ScheduleTab> {
-  int _selectedDayIndex = 0;
+  late int _selectedDayIndex;
 
-  final List<Map<String, String>> _weekdays = [
-    {"day": "Sen", "date": "20"},
-    {"day": "Sel", "date": "21"},
-    {"day": "Rab", "date": "22"},
-    {"day": "Kam", "date": "23"},
-    {"day": "Jum", "date": "24"},
-    {"day": "Sab", "date": "25"},
-  ];
+  static const List<String> _shortDays = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
+  static const List<String> _fullDayNames = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 
-  // Real class data for student Ahmad Fauzi (Class 2KA01 - Sistem Informasi)
-  final List<Map<String, dynamic>> _realClasses = [
-    {
-      "time": "08:00 - 09:40",
-      "course": "Pemrograman Web Berbasis Framework",
-      "room": "Kelas 2KA01 • Ruang Lab E301",
-      "lecturer": "Dr. Budi Santoso, S.Kom., M.M.S.I.",
-      "status": "Hadir",
-      "color": const Color(0xFF15803D),
-      "bgColor": const Color(0xFFDCFCE7),
-    },
-    {
-      "time": "10:00 - 11:40",
-      "course": "Sistem Basis Data Lanjut",
-      "room": "Kelas 2KA01 • Ruang Lab E302",
-      "lecturer": "Rina Wijaya, S.T., M.Kom.",
-      "status": "Menunggu",
-      "color": const Color(0xFF1D4ED8),
-      "bgColor": const Color(0xFFDBEAFE),
-    },
-    {
-      "time": "13:00 - 14:40",
-      "course": "Analisis & Perancangan Sistem Informasi",
-      "room": "Kelas 2KA01 • Ruang 2.3",
-      "lecturer": "Hendra Kusuma, S.Kom., M.T.I.",
-      "status": "Belum",
-      "color": const Color(0xFF64748B),
-      "bgColor": const Color(0xFFF1F5F9),
-    },
-    {
-      "time": "15:00 - 16:40",
-      "course": "Pemrograman Perangkat Bergerak (Mobile)",
-      "room": "Kelas 2KA01 • Ruang Lab E303",
-      "lecturer": "Siti Aminah, S.Si., M.Kom.",
-      "status": "Belum",
-      "color": const Color(0xFF64748B),
-      "bgColor": const Color(0xFFF1F5F9),
-    },
-  ];
+  late final List<Map<String, String>> _weekdays;
+
+  @override
+  void initState() {
+    super.initState();
+    final now = DateTime.now();
+    // Monday = 1 .. Saturday = 6; if Sunday (7), default to Monday (0)
+    _selectedDayIndex = (now.weekday >= 1 && now.weekday <= 6) ? now.weekday - 1 : 0;
+    final monday = now.subtract(Duration(days: now.weekday - 1));
+    _weekdays = List.generate(6, (i) {
+      final d = monday.add(Duration(days: i));
+      return {"day": _shortDays[i], "date": "${d.day}"};
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -196,7 +165,12 @@ class _ScheduleTabState extends State<ScheduleTab> {
               Expanded(
                 child: Builder(
                   builder: (context) {
-                    final displayedClasses = widget.schedules ?? _realClasses;
+                    final allClasses = widget.schedules ?? const <dynamic>[];
+                    final selectedFullDay = _fullDayNames[_selectedDayIndex].toLowerCase();
+                    final displayedClasses = allClasses.where((item) {
+                      final day = (item["schedule_day"] ?? "").toString().trim().toLowerCase();
+                      return day == selectedFullDay;
+                    }).toList();
 
                     if (displayedClasses.isEmpty) {
                       return Center(
@@ -254,6 +228,29 @@ class _ScheduleTabState extends State<ScheduleTab> {
                       separatorBuilder: (context, index) => const SizedBox(height: 12),
                       itemBuilder: (context, index) {
                         final item = displayedClasses[index];
+                        final startTime = item["start_time"]?.toString();
+                        final endTime = item["end_time"]?.toString();
+                        final timeLabel = (startTime != null && endTime != null)
+                            ? "$startTime - $endTime"
+                            : (item["time"]?.toString() ?? "-");
+                        final courseLabel = (item["courses"] is Map
+                                ? item["courses"]["name"]?.toString()
+                                : null) ??
+                            item["course"]?.toString() ??
+                            item["name"]?.toString() ??
+                            "Mata Kuliah";
+                        final lecturerLabel = (item["lecturers"] is Map
+                                ? item["lecturers"]["name"]?.toString()
+                                : null) ??
+                            item["lecturer"]?.toString();
+                        final classNameLabel = item["class_name"]?.toString();
+                        final roomRaw = item["room"]?.toString() ?? "Ruang Kuliah";
+                        final roomLabel = classNameLabel != null
+                            ? "Kelas $classNameLabel • $roomRaw"
+                            : roomRaw;
+                        final statusLabel = item["status"]?.toString() ??
+                            (item["schedule_day"]?.toString() ?? "Terjadwal");
+
                         return Container(
                           padding: const EdgeInsets.all(16),
                           decoration: BoxDecoration(
@@ -283,7 +280,7 @@ class _ScheduleTabState extends State<ScheduleTab> {
                                       ),
                                       const SizedBox(width: 6),
                                       Text(
-                                        (item["time"] ?? "08:00 - 09:40") as String,
+                                        timeLabel,
                                         style: const TextStyle(
                                           fontSize: 12,
                                           fontWeight: FontWeight.w700,
@@ -295,15 +292,15 @@ class _ScheduleTabState extends State<ScheduleTab> {
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                                     decoration: BoxDecoration(
-                                      color: (item["bgColor"] ?? const Color(0xFFDCFCE7)) as Color,
+                                      color: (item["bgColor"] as Color?) ?? const Color(0xFFF3E8FF),
                                       borderRadius: BorderRadius.circular(20),
                                     ),
                                     child: Text(
-                                      (item["status"] ?? "Menunggu") as String,
+                                      statusLabel,
                                       style: TextStyle(
                                         fontSize: 11,
                                         fontWeight: FontWeight.w800,
-                                        color: (item["color"] ?? const Color(0xFF15803D)) as Color,
+                                        color: (item["color"] as Color?) ?? const Color(0xFF581C87),
                                       ),
                                     ),
                                   ),
@@ -311,7 +308,7 @@ class _ScheduleTabState extends State<ScheduleTab> {
                               ),
                               const SizedBox(height: 10),
                               Text(
-                                (item["course"] ?? item["name"] ?? "Mata Kuliah") as String,
+                                courseLabel,
                                 style: const TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w800,
@@ -321,7 +318,7 @@ class _ScheduleTabState extends State<ScheduleTab> {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                (item["room"] ?? "Ruang Kuliah") as String,
+                                lecturerLabel != null ? "$roomLabel • $lecturerLabel" : roomLabel,
                                 style: const TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w500,

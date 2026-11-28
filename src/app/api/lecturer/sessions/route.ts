@@ -1,19 +1,23 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
 import { dbStore } from "@/lib/store";
+import { getSession } from "@/lib/auth";
 import crypto from "crypto";
 
 export async function GET(req: Request) {
+  const authSession = await getSession(req);
   const url = new URL(req.url);
-  const lecturerId = url.searchParams.get("lecturerId");
+  const requestedLecturerId = url.searchParams.get("lecturerId");
+  const effectiveLecturerId =
+    authSession?.role === "LECTURER" ? authSession.id : requestedLecturerId;
 
   let sessions = dbStore.sessions
     .map((s) => dbStore.getEnrichedSession(s.id))
     .filter(Boolean) as any[];
 
-  if (lecturerId) {
+  if (effectiveLecturerId) {
     sessions = sessions.filter(
-      (s) => s.classes?.lecturer_id === lecturerId
+      (s) => s.classes?.lecturer_id === effectiveLecturerId
     );
   }
 
@@ -22,6 +26,7 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   try {
+    const authSession = await getSession(req);
     const body = await req.json();
     const { class_id, meeting_number, topic, custom_room, is_rescheduled } = body;
 
@@ -29,6 +34,31 @@ export async function POST(req: Request) {
       return NextResponse.json(
         { error: "Kelas dan Nomor Pertemuan wajib diisi" },
         { status: 400 }
+      );
+    }
+
+    const targetClass = dbStore.classes.find((c) => c.id === class_id);
+    if (!targetClass) {
+      return NextResponse.json({ error: "Jadwal kelas tidak ditemukan" }, { status: 404 });
+    }
+
+    if (authSession?.role === "LECTURER" && targetClass.lecturer_id !== authSession.id) {
+      return NextResponse.json(
+        { error: "Akses ditolak: Anda hanya dapat membuka sesi untuk kelas yang Anda ampu." },
+        { status: 403 }
+      );
+    }
+
+    const duplicateOpen = dbStore.sessions.find(
+      (s) =>
+        s.class_id === class_id &&
+        s.meeting_number === Number(meeting_number) &&
+        s.status === "OPEN"
+    );
+    if (duplicateOpen) {
+      return NextResponse.json(
+        { error: `Sesi pertemuan ke-${meeting_number} untuk kelas ini masih berstatus OPEN.` },
+        { status: 409 }
       );
     }
 

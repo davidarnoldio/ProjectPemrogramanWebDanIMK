@@ -1,79 +1,115 @@
 import 'package:dio/dio.dart';
 
 class ApiService {
-  // Use PC Wi-Fi LAN IP so physical Android devices and local emulators connect seamlessly
-  static String baseUrl = "http://192.168.100.58:3000";
+  // Current PC Wi-Fi LAN IP (updated to 192.168.100.99)
+  static String baseUrl = "http://192.168.100.99:3000";
+  static String? authToken;
+
+  // Auto-discovery candidate hosts covering all development environments:
+  // 1. Current PC Wi-Fi IP (Physical Phone)
+  // 2. 10.0.2.2 (Android Emulator host loopback)
+  // 3. localhost / 127.0.0.1 (Web, Windows Desktop, iOS Simulator)
+  static List<String> get candidateHosts => [
+    baseUrl,
+    "http://192.168.100.99:3000",
+    "http://10.0.2.2:3000",
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "http://192.168.100.58:3000",
+  ];
 
   final Dio _dio = Dio(
     BaseOptions(
-      connectTimeout: const Duration(seconds: 5),
-      receiveTimeout: const Duration(seconds: 5),
+      connectTimeout: const Duration(seconds: 4),
+      receiveTimeout: const Duration(seconds: 4),
       headers: {
         "Content-Type": "application/json",
       },
     ),
-  );
-
-  /// Authenticate student via NIM and password on server
-  Future<Map<String, dynamic>> login(String nim, String password) async {
-    try {
-      final res = await _dio.post(
-        "$baseUrl/api/auth/login",
-        data: {
-          "identifier": nim,
-          "password": password,
-          "role": "STUDENT",
+  )..interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          final token = authToken;
+          if (token != null && token.isNotEmpty) {
+            options.headers["Authorization"] = "Bearer $token";
+          }
+          handler.next(options);
         },
-      );
+      ),
+    );
 
-      if (res.statusCode == 200 && res.data["success"] == true) {
-        final data = res.data;
-        return {
-          "success": true,
-          "student": data["student"],
-          "token": data["token"],
-          "mustChangePassword": data["mustChangePassword"] == true,
-        };
-      }
-      return {
-        "success": false,
-        "error": res.data["error"] ?? "NIM atau kata sandi tidak valid.",
-      };
-    } on DioException catch (e) {
-      // Fallback to /api/student/me for backward compatibility
+  /// Authenticate student via NIM and password on server with auto-host discovery
+  Future<Map<String, dynamic>> login(String nim, String password) async {
+    final hostsToTry = candidateHosts.toSet().toList();
+    String lastNetworkError = "Gagal terhubung ke server kampus. Pastikan server web telah dijalankan (npm run dev).";
+
+    for (final host in hostsToTry) {
       try {
-        final fallbackRes = await _dio.get(
-          "$baseUrl/api/student/me",
-          queryParameters: {"nim": nim},
+        final res = await _dio.post(
+          "$host/api/auth/login",
+          data: {
+            "identifier": nim,
+            "password": password,
+            "role": "STUDENT",
+          },
         );
-        if (fallbackRes.statusCode == 200) {
-          final data = fallbackRes.data;
+
+        if (res.statusCode == 200 && res.data["success"] == true) {
+          baseUrl = host;
+          authToken = res.data["token"]?.toString();
           return {
             "success": true,
-            "student": data["student"],
-            "mustChangePassword": password == nim,
+            "student": res.data["student"],
+            "token": res.data["token"],
+            "mustChangePassword": res.data["mustChangePassword"] == true,
           };
         }
-      } catch (_) {}
 
-      return {
-        "success": false,
-        "error": e.response?.data?["error"] ?? "Gagal terhubung ke server kampus.",
-      };
+        if (res.statusCode == 400 || res.statusCode == 401 || res.statusCode == 404) {
+          baseUrl = host;
+          return {
+            "success": false,
+            "error": res.data["error"] ?? "NIM atau kata sandi tidak valid.",
+          };
+        }
+      } on DioException catch (e) {
+        if (e.response?.data != null) {
+          baseUrl = host;
+          return {
+            "success": false,
+            "error": e.response?.data?["error"] ?? "NIM atau kata sandi tidak valid.",
+          };
+        }
+        lastNetworkError = "Tidak dapat menjangkau server di $host (Port 3000).";
+      } catch (err) {
+        lastNetworkError = err.toString();
+      }
     }
+
+    return {
+      "success": false,
+      "error": "Gagal terhubung ke server kampus. $lastNetworkError Pastikan server Next.js telah dijalankan dengan 'npm run dev' di PC.",
+    };
   }
 
   /// Get student profile, enrolled courses, and attendance records
   Future<Map<String, dynamic>> getStudentDashboard(String nim) async {
-    try {
-      final res = await _dio.get(
-        "$baseUrl/api/student/me",
-        queryParameters: {"nim": nim},
-      );
-      return res.data;
-    } catch (e) {
-      throw Exception("Gagal memuat data mahasiswa: $e");
+    final hostsToTry = {baseUrl, ...candidateHosts}.toList();
+
+    for (final host in hostsToTry) {
+      try {
+        final res = await _dio.get(
+          "$host/api/student/me",
+          queryParameters: {"nim": nim},
+        );
+        if (res.statusCode == 200) {
+          baseUrl = host;
+          return res.data;
+        }
+      } catch (_) {}
     }
+
+    throw Exception("Gagal memuat data mahasiswa: Server tidak dapat dijangkau.");
   }
 
   /// Scan dynamic QR code and validate token with auto-host retry
@@ -91,23 +127,12 @@ class ApiService {
     if (preferredHost != null && preferredHost.isNotEmpty) {
       hostsToTry.add(preferredHost.startsWith("http") ? preferredHost : "http://$preferredHost");
     }
-    if (!hostsToTry.contains(baseUrl)) {
-      hostsToTry.add(baseUrl);
-    }
-    // Also include common development fallbacks
-    if (!hostsToTry.contains("http://192.168.100.58:3000")) {
-      hostsToTry.add("http://192.168.100.58:3000");
-    }
-    if (!hostsToTry.contains("http://10.0.2.2:3000")) {
-      hostsToTry.add("http://10.0.2.2:3000");
-    }
-    if (!hostsToTry.contains("http://localhost:3000")) {
-      hostsToTry.add("http://localhost:3000");
-    }
+    hostsToTry.addAll(candidateHosts);
+    final uniqueHosts = hostsToTry.toSet().toList();
 
     String lastError = "Gagal terhubung ke server kampus.";
 
-    for (final host in hostsToTry) {
+    for (final host in uniqueHosts) {
       try {
         final res = await _dio.post(
           "$host/api/attendance/scan",
@@ -123,7 +148,6 @@ class ApiService {
         );
 
         if (res.statusCode == 200) {
-          // Remember working host
           baseUrl = host;
           return {
             "success": true,
@@ -133,13 +157,10 @@ class ApiService {
         }
       } on DioException catch (e) {
         if (e.response?.data != null) {
-          // Server responded with explicit message (e.g. invalid token, expired, etc.)
-          final errorMsg = e.response?.data?["error"] ?? "Token QR tidak valid.";
-          final code = e.response?.data?["code"] ?? "ERROR";
           return {
             "success": false,
-            "error": errorMsg,
-            "code": code,
+            "error": e.response?.data?["error"] ?? "Token QR tidak valid.",
+            "code": e.response?.data?["code"] ?? "ERROR",
           };
         }
         lastError = "Koneksi ke $host terputus atau tidak dapat dijangkau.";
@@ -163,27 +184,41 @@ class ApiService {
     required String reason,
     String? attachmentUrl,
   }) async {
-    try {
-      final res = await _dio.post(
-        "$baseUrl/api/student/permissions",
-        data: {
-          "session_id": sessionId,
-          "student_id": studentId,
-          "type": type,
-          "reason": reason,
-          "attachment_url": attachmentUrl,
-        },
-      );
-      return {
-        "success": true,
-        "message": res.data["message"] ?? "Surat izin berhasil diajukan.",
-      };
-    } on DioException catch (e) {
-      return {
-        "success": false,
-        "error": e.response?.data?["error"] ?? "Gagal mengajukan izin.",
-      };
+    final hostsToTry = {baseUrl, ...candidateHosts}.toList();
+
+    for (final host in hostsToTry) {
+      try {
+        final res = await _dio.post(
+          "$host/api/student/permissions",
+          data: {
+            "session_id": sessionId,
+            "student_id": studentId,
+            "type": type,
+            "reason": reason,
+            "attachment_url": attachmentUrl,
+          },
+        );
+        if (res.statusCode == 200 || res.statusCode == 201) {
+          baseUrl = host;
+          return {
+            "success": true,
+            "message": res.data["message"] ?? "Surat izin berhasil diajukan.",
+          };
+        }
+      } on DioException catch (e) {
+        if (e.response?.data != null) {
+          return {
+            "success": false,
+            "error": e.response?.data?["error"] ?? "Gagal mengajukan izin.",
+          };
+        }
+      } catch (_) {}
     }
+
+    return {
+      "success": false,
+      "error": "Gagal terhubung ke server untuk mengajukan izin.",
+    };
   }
 
   /// Upload permission attachment file
@@ -191,52 +226,69 @@ class ApiService {
     required String base64Data,
     required String fileName,
   }) async {
-    try {
-      final res = await _dio.post(
-        "$baseUrl/api/upload",
-        data: {
-          "base64": base64Data,
-          "name": fileName,
-        },
-      );
-      if (res.statusCode == 200) {
-        return {
-          "success": true,
-          "url": res.data["url"],
-          "fileName": res.data["fileName"],
-        };
-      }
-      return {"success": false, "error": "Gagal mengunggah file."};
-    } on DioException catch (e) {
-      return {
-        "success": false,
-        "error": e.response?.data?["error"] ?? "Gagal terhubung ke server upload.",
-      };
+    final hostsToTry = {baseUrl, ...candidateHosts}.toList();
+
+    for (final host in hostsToTry) {
+      try {
+        final res = await _dio.post(
+          "$host/api/upload",
+          data: {
+            "base64": base64Data,
+            "name": fileName,
+          },
+        );
+        if (res.statusCode == 200) {
+          baseUrl = host;
+          return {
+            "success": true,
+            "url": res.data["url"],
+            "fileName": res.data["fileName"],
+          };
+        }
+      } catch (_) {}
     }
+
+    return {"success": false, "error": "Gagal mengunggah file ke server."};
   }
 
   /// Change password when must_change_password is true
   Future<Map<String, dynamic>> changePassword({
     required String nim,
     required String newPassword,
+    String? currentPassword,
   }) async {
-    try {
-      final res = await _dio.post(
-        "$baseUrl/api/student/change-password",
-        data: {
-          "nim": nim,
-          "newPassword": newPassword,
-        },
-      );
-      return {
-        "success": true,
-        "message": res.data["message"] ?? "Password berhasil diubah.",
-      };
-    } on DioException catch (e) {
-      return {
-        "success": false,
-        "error": e.response?.data?["error"] ?? "Gagal mengubah password.",
-      };
+    final hostsToTry = {baseUrl, ...candidateHosts}.toList();
+
+    for (final host in hostsToTry) {
+      try {
+        final res = await _dio.post(
+          "$host/api/student/change-password",
+          data: {
+            "nim": nim,
+            "newPassword": newPassword,
+            if (currentPassword != null) "currentPassword": currentPassword,
+          },
+        );
+        if (res.statusCode == 200) {
+          baseUrl = host;
+          return {
+            "success": true,
+            "message": res.data["message"] ?? "Password berhasil diperbarui.",
+          };
+        }
+      } on DioException catch (e) {
+        if (e.response?.data != null) {
+          return {
+            "success": false,
+            "error": e.response?.data?["error"] ?? "Gagal mengubah kata sandi.",
+          };
+        }
+      } catch (_) {}
     }
+
+    return {
+      "success": false,
+      "error": "Gagal menghubungi server untuk mengubah password.",
+    };
   }
 }

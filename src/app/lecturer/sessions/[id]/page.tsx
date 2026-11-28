@@ -19,6 +19,7 @@ import {
   Check,
   UserX,
   FileText,
+  Radio,
 } from "lucide-react";
 import { formatIndonesianDateTime, formatIndonesianTime } from "@/lib/utils";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
@@ -58,7 +59,7 @@ export default function LecturerSessionControllerPage() {
 
   useEffect(() => {
     fetchSessionDetails();
-    const interval = setInterval(fetchSessionDetails, 5000);
+    const interval = setInterval(fetchSessionDetails, 2500);
     return () => clearInterval(interval);
   }, [sessionId]);
 
@@ -84,6 +85,23 @@ export default function LecturerSessionControllerPage() {
       }
     } catch (e) {
       alert("Gagal menutup sesi");
+    }
+  };
+
+  const handleOpenSession = async () => {
+    try {
+      const res = await fetch(`/api/lecturer/sessions/${sessionId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "OPEN" }),
+      });
+      if (res.ok) {
+        setStatusMessage("Sesi presensi resmi DIBUKA KEMBALI.");
+        fetchSessionDetails();
+        setTimeout(() => setStatusMessage(null), 4000);
+      }
+    } catch (e) {
+      alert("Gagal membuka sesi");
     }
   };
 
@@ -154,10 +172,13 @@ export default function LecturerSessionControllerPage() {
                 <span>Tutup Sesi Presensi</span>
               </button>
             ) : (
-              <span className="px-3 py-1.5 rounded-xl bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5">
-                <Lock className="w-3.5 h-3.5 text-slate-500" />
-                <span>Sesi Selesai (CLOSED)</span>
-              </span>
+              <button
+                onClick={handleOpenSession}
+                className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black uppercase tracking-wider flex items-center gap-2 shadow-sm transition"
+              >
+                <Radio className="w-3.5 h-3.5" />
+                <span>Buka Sesi Presensi</span>
+              </button>
             )}
           </div>
         </div>
@@ -182,8 +203,23 @@ export default function LecturerSessionControllerPage() {
             </div>
             <h2 className="text-2xl font-bold">Sesi Perkuliahan Telah Ditutup</h2>
             <p className="text-slate-400 text-sm mt-1 max-w-md mx-auto">
-              QR code tidak lagi aktif untuk pemindaian. Anda tetap dapat melakukan koreksi data presensi mahasiswa pada tabel di bawah.
+              QR code saat ini dinonaktifkan. Anda dapat membuka kembali sesi presensi agar mahasiswa dapat memindai barcode presensi.
             </p>
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+              <button
+                onClick={handleOpenSession}
+                className="px-6 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold uppercase tracking-wider flex items-center gap-2 shadow-lg transition"
+              >
+                <Radio className="w-4 h-4 animate-pulse" />
+                <span>Buka Sesi Presensi Sekarang</span>
+              </button>
+              <Link
+                href="/lecturer/dashboard"
+                className="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold tracking-wider transition border border-slate-700"
+              >
+                Kembali ke Dashboard Dosen
+              </Link>
+            </div>
           </div>
         )}
 

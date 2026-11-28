@@ -36,9 +36,9 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // 4. Protect Lecturer Web Pages
+  // 4. Protect Lecturer Web Pages (allow ADMIN to open/monitor /lecturer/sessions/*)
   if (pathname.startsWith("/lecturer")) {
-    if (!session || session.role !== "LECTURER") {
+    if (!session || (session.role !== "LECTURER" && session.role !== "ADMIN")) {
       const loginUrl = new URL("/lecturer/login", request.url);
       loginUrl.searchParams.set("redirect", pathname);
       return NextResponse.redirect(loginUrl);
@@ -46,11 +46,53 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // 5. Protect Admin API Endpoints
+  // 5. Protect Admin API Endpoints (allow LECTURER where Lecturer Dashboard legitimately reads/manages schedules)
   if (pathname.startsWith("/api/admin")) {
-    if (!session || session.role !== "ADMIN") {
+    const isScheduleEndpoint = pathname.startsWith("/api/admin/schedules");
+    const isReadCatalogEndpoint =
+      request.method === "GET" &&
+      (pathname.startsWith("/api/admin/courses") || pathname.startsWith("/api/admin/lecturers"));
+
+    if (session && session.role === "ADMIN") {
+      return NextResponse.next();
+    }
+    if (session && session.role === "LECTURER" && (isScheduleEndpoint || isReadCatalogEndpoint)) {
+      return NextResponse.next();
+    }
+
+    if (!session) {
       return NextResponse.json(
-        { error: "Akses ditolak: Diperlukan hak akses Administrator." },
+        { error: "Akses ditolak: Silakan login terlebih dahulu." },
+        { status: 401 }
+      );
+    }
+
+    return NextResponse.json(
+      { error: "Akses ditolak: Diperlukan hak akses Administrator." },
+      { status: 403 }
+    );
+  }
+
+  // 6. Protect Lecturer & QR Rotation APIs
+  if (pathname.startsWith("/api/lecturer") || pathname.startsWith("/api/qr/rotate")) {
+    if (!session || (session.role !== "LECTURER" && session.role !== "ADMIN")) {
+      return NextResponse.json(
+        { error: "Akses ditolak: Diperlukan hak akses Dosen atau Administrator." },
+        { status: 401 }
+      );
+    }
+    return NextResponse.next();
+  }
+
+  // 7. Protect Student, Attendance Scan, and Upload APIs
+  if (
+    pathname.startsWith("/api/student") ||
+    pathname.startsWith("/api/attendance/scan") ||
+    pathname.startsWith("/api/upload")
+  ) {
+    if (!session) {
+      return NextResponse.json(
+        { error: "Akses ditolak: Silakan login terlebih dahulu." },
         { status: 401 }
       );
     }
@@ -65,6 +107,11 @@ export const config = {
     "/admin/:path*",
     "/lecturer/:path*",
     "/api/admin/:path*",
+    "/api/lecturer/:path*",
+    "/api/qr/rotate",
+    "/api/student/:path*",
+    "/api/attendance/scan",
+    "/api/upload",
   ],
 };
 

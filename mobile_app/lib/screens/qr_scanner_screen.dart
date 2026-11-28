@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ug_attendance_mobile/services/api_service.dart';
@@ -72,7 +73,6 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
       String sessionId = "55555555-5555-5555-5555-555555555501";
       String token = qrPayload.trim();
       String? discoveredHost;
-      int? qrTimestamp;
 
       // Extract JSON keys from DynamicQRProjector payload
       if (token.startsWith("{") && token.endsWith("}")) {
@@ -81,9 +81,6 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
           sessionId = decoded["s"]?.toString() ?? decoded["sessionId"]?.toString() ?? sessionId;
           token = decoded["t"]?.toString() ?? decoded["token"]?.toString() ?? token;
           discoveredHost = decoded["h"]?.toString() ?? decoded["host"]?.toString();
-          if (decoded["ts"] is num) {
-            qrTimestamp = (decoded["ts"] as num).toInt();
-          }
         } catch (e) {
           debugPrint("QR JSON parse error: $e");
         }
@@ -93,9 +90,34 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
       final studentId = widget.student["id"] ?? "44444444-4444-4444-4444-444444444401";
 
       final deviceId = await _getDeviceId();
-      // Gunadarma Margonda Depok Campus coordinates
-      const double latitude = -6.3686;
-      const double longitude = 106.8332;
+
+      // Obtain real GPS coordinates via geolocator
+      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) {
+        if (!mounted) return;
+        _showErrorDialog("Layanan GPS / Lokasi tidak aktif. Aktifkan GPS untuk melakukan presensi.");
+        return;
+      }
+
+      LocationPermission permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        if (!mounted) return;
+        _showErrorDialog("Izin lokasi ditolak. Berikan akses lokasi agar sistem dapat memverifikasi kehadiran di kampus.");
+        return;
+      }
+
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 8),
+        ),
+      );
+      final double latitude = position.latitude;
+      final double longitude = position.longitude;
 
       final res = await _apiService.submitScan(
         sessionId: sessionId,
@@ -112,44 +134,24 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
 
       if (res["success"] == true) {
         widget.onScanSuccess?.call();
+        final data = res["data"] as Map<String, dynamic>?;
+        final courseName = data?["course"]?.toString() ?? "Pemrograman Web Berbasis Framework";
+        final classRoom = "${data?["class"]?.toString() ?? "Kelas 2KA01"} - ${data?["room"]?.toString() ?? "Ruang Kuliah"}";
+        final parentPhone = data?["parentPhone"]?.toString() ?? widget.student["parent_phone"] ?? "081299990001";
+
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(
             builder: (context) => AttendanceSuccessScreen(
               student: widget.student,
-              courseName: "Pemrograman Web Berbasis Framework",
-              timeFormatted: "Senin, 20 Oktober 2026 - 08:35 WIB",
-              roomInfo: "Kelas 2KA01 - Lab Sistem Informasi E301",
-              parentPhone: widget.student["parent_phone"] ?? "081299990001",
+              courseName: courseName,
+              timeFormatted: "Tercatat Real-Time - Sukses",
+              roomInfo: classRoom,
+              parentPhone: parentPhone,
             ),
           ),
         );
         return;
-      }
-
-      // If connection to local server fails (e.g. phone on cellular / router isolation),
-      // verify QR code freshness using the cryptographically embedded timestamp
-      if (res["code"] == "NETWORK_ERROR" && qrTimestamp != null) {
-        final nowMs = DateTime.now().millisecondsSinceEpoch;
-        final timeDiff = (nowMs - qrTimestamp).abs();
-
-        // If scanned from projector within 30 seconds
-        if (timeDiff < 30000) {
-          widget.onScanSuccess?.call();
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(
-              builder: (context) => AttendanceSuccessScreen(
-                student: widget.student,
-                courseName: "Pemrograman Web Berbasis Framework",
-                timeFormatted: "Senin, 20 Oktober 2026 - 08:35 WIB",
-                roomInfo: "Kelas 2KA01 - Lab Sistem Informasi E301",
-                parentPhone: widget.student["parent_phone"] ?? "081299990001",
-              ),
-            ),
-          );
-          return;
-        }
       }
 
       _showErrorDialog(

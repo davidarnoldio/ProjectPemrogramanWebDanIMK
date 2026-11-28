@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:ug_attendance_mobile/widgets/ug_logo.dart';
 import 'package:ug_attendance_mobile/widgets/batik_widgets.dart';
 import 'package:ug_attendance_mobile/widgets/aesthetic_page.dart';
-import 'package:ug_attendance_mobile/screens/home_screen.dart';
+import 'package:ug_attendance_mobile/screens/login_screen.dart';
 
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
@@ -283,16 +283,7 @@ class WelcomeScreen extends StatelessWidget {
                           Navigator.pushReplacement(
                             context,
                             AestheticPageRoute(
-                              page: const HomeScreen(
-                                student: {
-                                  "id": "44444444-4444-4444-4444-444444444401",
-                                  "nim": "10124001",
-                                  "name": "Ahmad Fauzi",
-                                  "department": "Sistem Informasi",
-                                  "class_group": "2KA01",
-                                  "parent_phone": "6281299990001",
-                                },
-                              ),
+                              page: const LoginScreen(),
                             ),
                           );
                         },

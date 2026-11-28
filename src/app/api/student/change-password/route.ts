@@ -15,9 +15,15 @@ export async function POST(req: Request) {
       );
     }
 
-    // 1. Session or Credential Verification
+    // 1. Session Verification
     const session = await getSession(req);
-    if (session && session.role === "STUDENT" && session.identifier !== nim) {
+    if (!session) {
+      return NextResponse.json(
+        { error: "Sesi tidak valid. Silakan login terlebih dahulu." },
+        { status: 401 }
+      );
+    }
+    if (session.role === "STUDENT" && session.identifier !== nim) {
       return NextResponse.json(
         { error: "Akses ditolak: Anda hanya dapat mengubah kata sandi akun Anda sendiri." },
         { status: 403 }
@@ -34,14 +40,17 @@ export async function POST(req: Request) {
 
     // 2. Validate current password if provided
     if (currentPassword) {
-      const isValidCurrent = currentPassword === student.nim || currentPassword.length >= 6;
-      if (!isValidCurrent) {
+      const actualCurrent = dbStore.getStudentPassword(nim);
+      if (currentPassword !== actualCurrent) {
         return NextResponse.json(
           { error: "Kata sandi saat ini tidak sesuai." },
           { status: 401 }
         );
       }
     }
+
+    // 3. Persist new password in memory store
+    dbStore.setStudentPassword(nim, newPassword);
 
     // 3. Try updating Supabase auth user password
     try {

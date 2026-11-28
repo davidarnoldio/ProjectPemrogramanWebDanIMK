@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
 import { dbStore } from "@/lib/store";
 import { formatIndonesianDateTime, normalizeWhatsAppNumber } from "@/lib/utils";
+import { getSession } from "@/lib/auth";
 import crypto from "crypto";
 
 const FONNTE_API_URL = "https://api.fonnte.com/send";
@@ -79,8 +80,24 @@ async function sendWhatsAppAsync(targetPhone: string, message: string) {
 
 export async function POST(req: Request) {
   try {
+    const authSession = await getSession(req);
+    if (!authSession) {
+      return NextResponse.json(
+        { error: "Sesi tidak valid. Silakan login terlebih dahulu." },
+        { status: 401 }
+      );
+    }
+
     const body = await req.json();
     let { sessionId, token, studentId, studentNim, deviceId, latitude, longitude } = body;
+    if (latitude === undefined && body.lat !== undefined) latitude = body.lat;
+    if (longitude === undefined && body.lng !== undefined) longitude = body.lng;
+
+    // Enforce authenticated student identity
+    if (authSession.role === "STUDENT") {
+      studentId = authSession.id;
+      studentNim = authSession.identifier;
+    }
 
     // Auto-unpack if sent as JSON from QR scanner (supporting both short keys 's'/'t' and full keys)
     if (typeof token === "string" && token.trim().startsWith("{")) {
@@ -108,10 +125,6 @@ export async function POST(req: Request) {
     }
     if (!student && studentNim) {
       student = dbStore.students.find((s) => s.nim === studentNim);
-    }
-    // Default fallback to first student for quick testing if not specified
-    if (!student) {
-      student = dbStore.students[0];
     }
 
     if (!student) {
@@ -148,16 +161,27 @@ export async function POST(req: Request) {
     }
 
     // 3. Geofencing Validation (Radius Kampus Universitas Gunadarma)
+    const numLat = Number(latitude);
+    const numLng = Number(longitude);
     if (
-      latitude !== undefined &&
-      longitude !== undefined &&
-      latitude !== null &&
-      longitude !== null &&
-      Number(latitude) !== 0 &&
-      Number(longitude) !== 0
+      latitude === undefined ||
+      longitude === undefined ||
+      latitude === null ||
+      longitude === null ||
+      Number.isNaN(numLat) ||
+      Number.isNaN(numLng) ||
+      (numLat === 0 && numLng === 0)
     ) {
-      const numLat = Number(latitude);
-      const numLng = Number(longitude);
+      return NextResponse.json(
+        {
+          error: "Koordinat GPS wajib dikirim untuk validasi lokasi kampus.",
+          code: "LOCATION_REQUIRED",
+        },
+        { status: 400 }
+      );
+    }
+
+    {
 
       let nearestCampus = GUNADARMA_CAMPUSES[0];
       let minDistance = calculateHaversineDistanceMeters(
@@ -215,9 +239,7 @@ export async function POST(req: Request) {
     const isValidRollingToken = dbStore.isValidToken(sessionId, token, session.active_qr_token);
 
     if (!isValidRollingToken) {
-      const isTokenMatch =
-        session.active_qr_token === token ||
-        token === "INITIAL_UG_QR_TOKEN_DEMO";
+      const isTokenMatch = session.active_qr_token === token;
 
       const now = Date.now();
       const tokenExpiresAt = session.token_expires_at

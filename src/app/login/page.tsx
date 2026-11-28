@@ -25,10 +25,10 @@ function LoginContent() {
 
   const [role, setRole] = useState<"ADMIN" | "LECTURER">(initialRole);
   const [email, setEmail] = useState(
-    initialRole === "ADMIN" ? "admin@adminkampus.com" : "budi.santoso@dosenkampus.com"
+    initialRole === "ADMIN" ? "admin@adminkampus.com" : ""
   );
   const [password, setPassword] = useState(
-    initialRole === "ADMIN" ? "admin123" : "0412088501"
+    initialRole === "ADMIN" ? "admin123" : ""
   );
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -41,8 +41,8 @@ function LoginContent() {
       setEmail("admin@adminkampus.com");
       setPassword("admin123");
     } else {
-      setEmail("budi.santoso@dosenkampus.com");
-      setPassword("0412088501");
+      setEmail("");
+      setPassword("");
     }
   };
 
