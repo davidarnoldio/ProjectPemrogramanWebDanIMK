@@ -91,33 +91,31 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
 
       final deviceId = await _getDeviceId();
 
-      // Obtain real GPS coordinates via geolocator
-      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      if (!serviceEnabled) {
-        if (!mounted) return;
-        _showErrorDialog("Layanan GPS / Lokasi tidak aktif. Aktifkan GPS untuk melakukan presensi.");
-        return;
+      // Sementara lokasi bebas dari mana saja: coba ambil GPS jika aktif, tetapi tidak memblokir scan
+      double? latitude;
+      double? longitude;
+      try {
+        final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+        if (serviceEnabled) {
+          var permission = await Geolocator.checkPermission();
+          if (permission == LocationPermission.denied) {
+            permission = await Geolocator.requestPermission();
+          }
+          if (permission == LocationPermission.always ||
+              permission == LocationPermission.whileInUse) {
+            final position = await Geolocator.getCurrentPosition(
+              locationSettings: const LocationSettings(
+                accuracy: LocationAccuracy.medium,
+                timeLimit: Duration(seconds: 4),
+              ),
+            );
+            latitude = position.latitude;
+            longitude = position.longitude;
+          }
+        }
+      } catch (locErr) {
+        debugPrint("Geolocator optional fallback: $locErr");
       }
-
-      LocationPermission permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-      }
-      if (permission == LocationPermission.denied ||
-          permission == LocationPermission.deniedForever) {
-        if (!mounted) return;
-        _showErrorDialog("Izin lokasi ditolak. Berikan akses lokasi agar sistem dapat memverifikasi kehadiran di kampus.");
-        return;
-      }
-
-      final position = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
-          timeLimit: Duration(seconds: 8),
-        ),
-      );
-      final double latitude = position.latitude;
-      final double longitude = position.longitude;
 
       final res = await _apiService.submitScan(
         sessionId: sessionId,

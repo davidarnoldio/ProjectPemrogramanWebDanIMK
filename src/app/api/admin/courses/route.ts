@@ -57,6 +57,7 @@ export async function POST(req: Request) {
     }
 
     dbStore.courses.push(newCourse);
+    dbStore.persist();
 
     return NextResponse.json(
       { message: "Mata kuliah berhasil ditambahkan", data: newCourse },

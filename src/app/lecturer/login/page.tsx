@@ -18,8 +18,8 @@ import { ScrollReveal } from "@/components/ui/ScrollReveal";
 
 export default function LecturerLoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState("budi.santoso@dosenkampus.com");
-  const [password, setPassword] = useState("0412088501");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -76,7 +76,7 @@ export default function LecturerLoginPage() {
 
       try {
         localStorage.setItem("ug_lecturer_session", JSON.stringify(data.user));
-      } catch (_) {}
+      } catch (_) { }
 
       router.push("/lecturer/dashboard");
       router.refresh();
@@ -141,141 +141,141 @@ export default function LecturerLoginPage() {
       <main className="flex-1 flex items-center justify-center p-4 sm:p-6 z-10 relative my-6">
         <ScrollReveal direction="up" delay={0.1} scale className="max-w-[430px] w-full">
           <div className="w-full bg-white rounded-[28px] shadow-2xl border border-slate-100 p-8 sm:p-9 relative overflow-hidden">
-          {/* Card Top-Left Artistic Wave Swoosh */}
-          <div className="absolute top-0 left-0 w-36 h-28 pointer-events-none overflow-hidden rounded-tl-[28px]">
-            <svg viewBox="0 0 160 140" className="w-full h-full">
-              <path
-                d="M-20,-20 L140,-20 C100,55 55,85 -20,105 Z"
-                fill="#9333EA"
-                opacity="0.3"
-              />
-              <path
-                d="M-20,-20 L115,-20 C85,45 40,75 -20,85 Z"
-                fill="url(#cardSwoosh)"
-              />
-              <defs>
-                <linearGradient id="cardSwoosh" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#581C87" />
-                  <stop offset="100%" stopColor="#7E22CE" />
-                </linearGradient>
-              </defs>
-            </svg>
-          </div>
-
-          {/* Centered Gunadarma Circular Logo */}
-          <div className="w-20 h-20 mx-auto relative rounded-full border-2 border-purple-200/90 p-1.5 shadow-md bg-white mb-3 mt-1 flex items-center justify-center">
-            <Image
-              src="/images/logogundar.png"
-              alt="Logo Universitas Gunadarma"
-              width={68}
-              height={68}
-              className="object-contain"
-              unoptimized
-              priority
-            />
-          </div>
-
-          {/* Heading */}
-          <h1 className="text-xl sm:text-2xl font-black text-purple-950 tracking-tight text-center">
-            Masuk Portal Dosen
-          </h1>
-          <p className="text-xs text-slate-500 mt-1 text-center font-medium">
-            Sistem Presensi Perkuliahan Universitas Gunadarma
-          </p>
-
-          {/* Error Banner */}
-          {error && (
-            <div className="mt-4 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 flex items-start gap-2.5">
-              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-              <span className="font-semibold">{error}</span>
-            </div>
-          )}
-
-          {/* Form */}
-          <form onSubmit={handleLogin} className="space-y-4 mt-6">
-            <div>
-              <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1.5">
-                <Mail className="w-3.5 h-3.5 inline mr-1.5 text-purple-900" />
-                EMAIL
-              </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                  <Mail className="w-4 h-4 text-purple-800" />
-                </div>
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => {
-                    setEmail(e.target.value);
-                    if (error) setError(null);
-                  }}
-                  placeholder="budi.santoso@dosenkampus.com"
-                  required
-                  className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-purple-700 focus:border-transparent text-slate-900 bg-white"
+            {/* Card Top-Left Artistic Wave Swoosh */}
+            <div className="absolute top-0 left-0 w-36 h-28 pointer-events-none overflow-hidden rounded-tl-[28px]">
+              <svg viewBox="0 0 160 140" className="w-full h-full">
+                <path
+                  d="M-20,-20 L140,-20 C100,55 55,85 -20,105 Z"
+                  fill="#9333EA"
+                  opacity="0.3"
                 />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1.5">
-                <Lock className="w-3.5 h-3.5 inline mr-1.5 text-purple-900" />
-                KATA SANDI
-              </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                  <Lock className="w-4 h-4 text-purple-800" />
-                </div>
-                <input
-                  type={showPassword ? "text" : "password"}
-                  value={password}
-                  onChange={(e) => {
-                    setPassword(e.target.value);
-                    if (error) setError(null);
-                  }}
-                  placeholder="••••••••••"
-                  required
-                  className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-200 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-purple-700 focus:border-transparent text-slate-900 bg-white tracking-widest"
+                <path
+                  d="M-20,-20 L115,-20 C85,45 40,75 -20,85 Z"
+                  fill="url(#cardSwoosh)"
                 />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-700"
-                >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
+                <defs>
+                  <linearGradient id="cardSwoosh" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor="#581C87" />
+                    <stop offset="100%" stopColor="#7E22CE" />
+                  </linearGradient>
+                </defs>
+              </svg>
+            </div>
+
+            {/* Centered Gunadarma Circular Logo */}
+            <div className="w-20 h-20 mx-auto relative rounded-full border-2 border-purple-200/90 p-1.5 shadow-md bg-white mb-3 mt-1 flex items-center justify-center">
+              <Image
+                src="/images/logogundar.png"
+                alt="Logo Universitas Gunadarma"
+                width={68}
+                height={68}
+                className="object-contain"
+                unoptimized
+                priority
+              />
+            </div>
+
+            {/* Heading */}
+            <h1 className="text-xl sm:text-2xl font-black text-purple-950 tracking-tight text-center">
+              Masuk Portal Dosen
+            </h1>
+            <p className="text-xs text-slate-500 mt-1 text-center font-medium">
+              Sistem Presensi Perkuliahan Universitas Gunadarma
+            </p>
+
+            {/* Error Banner */}
+            {error && (
+              <div className="mt-4 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 flex items-start gap-2.5">
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                <span className="font-semibold">{error}</span>
               </div>
+            )}
+
+            {/* Form */}
+            <form onSubmit={handleLogin} className="space-y-4 mt-6">
+              <div>
+                <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1.5">
+                  <Mail className="w-3.5 h-3.5 inline mr-1.5 text-purple-900" />
+                  EMAIL
+                </label>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                    <Mail className="w-4 h-4 text-purple-800" />
+                  </div>
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      if (error) setError(null);
+                    }}
+                    placeholder="nama.dosen@dosenkampus.com"
+                    required
+                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-purple-700 focus:border-transparent text-slate-900 bg-white"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1.5">
+                  <Lock className="w-3.5 h-3.5 inline mr-1.5 text-purple-900" />
+                  KATA SANDI
+                </label>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                    <Lock className="w-4 h-4 text-purple-800" />
+                  </div>
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    value={password}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (error) setError(null);
+                    }}
+                    placeholder="••••••••••"
+                    required
+                    className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-200 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-purple-700 focus:border-transparent text-slate-900 bg-white tracking-widest"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-700"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={isLoading}
+                className="w-full py-3 rounded-2xl bg-gradient-to-r from-purple-800 via-purple-900 to-purple-950 hover:from-purple-700 hover:to-purple-900 text-white font-bold text-sm shadow-md shadow-purple-950/20 flex items-center justify-center gap-2 transition active:scale-[0.99] disabled:opacity-50"
+              >
+                <span>{isLoading ? "Memproses..." : "Masuk"}</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </form>
+
+            {/* Divider & Switch Button */}
+            <div className="mt-6 pt-2">
+              <div className="relative flex py-2 items-center">
+                <div className="flex-grow border-t border-slate-200"></div>
+                <span className="flex-shrink mx-3 text-xs text-slate-400 font-medium">
+                  Bukan Dosen Pengajar?
+                </span>
+                <div className="flex-grow border-t border-slate-200"></div>
+              </div>
+
+              <Link
+                href="/admin/login"
+                className="mt-2 w-full py-2.5 px-4 rounded-xl border border-slate-200 hover:border-purple-300 hover:bg-purple-50/50 text-slate-700 font-bold text-xs flex items-center justify-center gap-2 transition shadow-xs"
+              >
+                <UserPlus className="w-4 h-4 text-purple-900" />
+                <span>Masuk ke Portal Admin</span>
+                <ArrowRight className="w-3.5 h-3.5 text-purple-900" />
+              </Link>
             </div>
-
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="w-full py-3 rounded-2xl bg-gradient-to-r from-purple-800 via-purple-900 to-purple-950 hover:from-purple-700 hover:to-purple-900 text-white font-bold text-sm shadow-md shadow-purple-950/20 flex items-center justify-center gap-2 transition active:scale-[0.99] disabled:opacity-50"
-            >
-              <span>{isLoading ? "Memproses..." : "Masuk"}</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </form>
-
-          {/* Divider & Switch Button */}
-          <div className="mt-6 pt-2">
-            <div className="relative flex py-2 items-center">
-              <div className="flex-grow border-t border-slate-200"></div>
-              <span className="flex-shrink mx-3 text-xs text-slate-400 font-medium">
-                Bukan Dosen Pengajar?
-              </span>
-              <div className="flex-grow border-t border-slate-200"></div>
-            </div>
-
-            <Link
-              href="/admin/login"
-              className="mt-2 w-full py-2.5 px-4 rounded-xl border border-slate-200 hover:border-purple-300 hover:bg-purple-50/50 text-slate-700 font-bold text-xs flex items-center justify-center gap-2 transition shadow-xs"
-            >
-              <UserPlus className="w-4 h-4 text-purple-900" />
-              <span>Masuk ke Portal Admin</span>
-              <ArrowRight className="w-3.5 h-3.5 text-purple-900" />
-            </Link>
           </div>
-        </div>
         </ScrollReveal>
       </main>
 

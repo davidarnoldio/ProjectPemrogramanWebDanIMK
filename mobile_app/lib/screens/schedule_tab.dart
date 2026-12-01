@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:ug_attendance_mobile/widgets/batik_widgets.dart';
 import 'package:ug_attendance_mobile/widgets/aesthetic_page.dart';
 
 class ScheduleTab extends StatefulWidget {
@@ -87,11 +86,8 @@ class _ScheduleTabState extends State<ScheduleTab> {
                 ),
               ),
 
-              // Top Batik Ribbon Trim
-              const BatikRibbonTrim(height: 3),
-              const SizedBox(height: 14),
-
-              // Horizontal Weekday Selector - Solid White for unselected, Gold for selected
+              // Horizontal Weekday Selector - Clean Academic Purple for selected, White for unselected
+              const SizedBox(height: 6),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Row(
@@ -106,24 +102,24 @@ class _ScheduleTabState extends State<ScheduleTab> {
                         });
                       },
                       child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
+                        duration: const Duration(milliseconds: 180),
                         width: 48,
                         padding: const EdgeInsets.symmetric(vertical: 10),
                         decoration: BoxDecoration(
-                          color: isSelected ? const Color(0xFFFDE047) : Colors.white,
-                          borderRadius: BorderRadius.circular(16),
+                          color: isSelected ? const Color(0xFF581C87) : Colors.white,
+                          borderRadius: BorderRadius.circular(14),
                           border: Border.all(
                             color: isSelected
-                                ? const Color(0xFFFDE047)
+                                ? const Color(0xFF581C87)
                                 : const Color(0xFFE2E8F0),
                           ),
                           boxShadow: [
                             BoxShadow(
                               color: isSelected
-                                  ? const Color(0xFFFDE047).withValues(alpha: 0.35)
-                                  : Colors.black.withValues(alpha: 0.12),
+                                  ? const Color(0xFF581C87).withValues(alpha: 0.18)
+                                  : const Color(0xFF0F172A).withValues(alpha: 0.03),
                               blurRadius: 8,
-                              offset: const Offset(0, 3),
+                              offset: const Offset(0, 2),
                             ),
                           ],
                         ),
@@ -134,9 +130,9 @@ class _ScheduleTabState extends State<ScheduleTab> {
                               item["day"]!,
                               style: TextStyle(
                                 fontSize: 12,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w600,
                                 color: isSelected
-                                    ? const Color(0xFF140224)
+                                    ? Colors.white.withValues(alpha: 0.85)
                                     : const Color(0xFF64748B),
                               ),
                             ),
@@ -145,9 +141,9 @@ class _ScheduleTabState extends State<ScheduleTab> {
                               item["date"]!,
                               style: TextStyle(
                                 fontSize: 15,
-                                fontWeight: FontWeight.w900,
+                                fontWeight: FontWeight.w800,
                                 color: isSelected
-                                    ? const Color(0xFF140224)
+                                    ? Colors.white
                                     : const Color(0xFF0F172A),
                               ),
                             ),
@@ -259,9 +255,9 @@ class _ScheduleTabState extends State<ScheduleTab> {
                             border: Border.all(color: const Color(0xFFE2E8F0)),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.16),
+                                color: const Color(0xFF0F172A).withValues(alpha: 0.04),
                                 blurRadius: 10,
-                                offset: const Offset(0, 4),
+                                offset: const Offset(0, 3),
                               ),
                             ],
                           ),

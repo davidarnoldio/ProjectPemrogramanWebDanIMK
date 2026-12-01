@@ -66,6 +66,8 @@ export async function PUT(
       }
     }
 
+    dbStore.persist();
+
     return NextResponse.json({
       message: "Data mahasiswa berhasil diperbarui",
       data: dbStore.students[idx],
@@ -103,6 +105,7 @@ export async function DELETE(
     dbStore.attendances = dbStore.attendances.filter((a) => a.student_id !== id);
     dbStore.permissions = dbStore.permissions.filter((p) => p.student_id !== id);
     dbStore.studentPasswords.delete(target.nim.toLowerCase());
+    dbStore.persist();
 
     return NextResponse.json({ message: "Data mahasiswa berhasil dihapus" });
   } catch (error: any) {

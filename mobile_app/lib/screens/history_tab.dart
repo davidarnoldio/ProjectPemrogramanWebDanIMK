@@ -284,9 +284,9 @@ class _HistoryTabState extends State<HistoryTab> {
                                 border: Border.all(color: const Color(0xFFE2E8F0)),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.16),
+                                    color: const Color(0xFF0F172A).withValues(alpha: 0.04),
                                     blurRadius: 10,
-                                    offset: const Offset(0, 4),
+                                    offset: const Offset(0, 3),
                                   ),
                                 ],
                               ),

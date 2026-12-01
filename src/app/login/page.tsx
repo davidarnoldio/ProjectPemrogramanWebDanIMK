@@ -219,7 +219,7 @@ function LoginContent() {
               placeholder={
                 role === "ADMIN"
                   ? "admin@adminkampus.com"
-                  : "budi.santoso@dosenkampus.com"
+                  : "nama.dosen@dosenkampus.com"
               }
               required
               className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-purple-700 focus:border-transparent text-slate-900 bg-white"

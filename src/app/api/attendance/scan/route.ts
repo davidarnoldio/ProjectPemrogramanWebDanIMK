@@ -88,6 +88,7 @@ export async function POST(req: Request) {
       );
     }
 
+    dbStore.syncFromDisk();
     const body = await req.json();
     let { sessionId, token, studentId, studentNim, deviceId, latitude, longitude } = body;
     if (latitude === undefined && body.lat !== undefined) latitude = body.lat;
@@ -118,13 +119,34 @@ export async function POST(req: Request) {
       );
     }
 
-    // 1. Identify Student (by studentId or studentNim)
-    let student = null;
-    if (studentId) {
+    // 1. Identify Student (Supabase-first, fallback dbStore)
+    let student: any = null;
+    try {
+      if (studentId) {
+        const { data } = await supabaseAdmin
+          .from("students")
+          .select("*")
+          .eq("id", studentId)
+          .maybeSingle();
+        if (data) student = data;
+      }
+      if (!student && studentNim) {
+        const { data } = await supabaseAdmin
+          .from("students")
+          .select("*")
+          .ilike("nim", studentNim)
+          .maybeSingle();
+        if (data) student = data;
+      }
+    } catch (e) {
+      console.warn("Supabase student lookup fallback:", e);
+    }
+
+    if (!student && studentId) {
       student = dbStore.students.find((s) => s.id === studentId);
     }
     if (!student && studentNim) {
-      student = dbStore.students.find((s) => s.nim === studentNim);
+      student = dbStore.students.find((s) => s.nim.toLowerCase() === String(studentNim).toLowerCase());
     }
 
     if (!student) {
@@ -160,28 +182,29 @@ export async function POST(req: Request) {
       }
     }
 
-    // 3. Geofencing Validation (Radius Kampus Universitas Gunadarma)
-    const numLat = Number(latitude);
-    const numLng = Number(longitude);
-    if (
-      latitude === undefined ||
-      longitude === undefined ||
-      latitude === null ||
-      longitude === null ||
-      Number.isNaN(numLat) ||
-      Number.isNaN(numLng) ||
-      (numLat === 0 && numLng === 0)
-    ) {
-      return NextResponse.json(
-        {
-          error: "Koordinat GPS wajib dikirim untuk validasi lokasi kampus.",
-          code: "LOCATION_REQUIRED",
-        },
-        { status: 400 }
-      );
-    }
-
-    {
+    // 3. Geofencing Validation (sementara bebas dari mana saja;
+    // set ENFORCE_GEOFENCE=true di .env.local untuk mengaktifkan kembali pembatasan radius kampus)
+    const enforceGeofence = process.env.ENFORCE_GEOFENCE === "true";
+    if (enforceGeofence) {
+      const numLat = Number(latitude);
+      const numLng = Number(longitude);
+      if (
+        latitude === undefined ||
+        longitude === undefined ||
+        latitude === null ||
+        longitude === null ||
+        Number.isNaN(numLat) ||
+        Number.isNaN(numLng) ||
+        (numLat === 0 && numLng === 0)
+      ) {
+        return NextResponse.json(
+          {
+            error: "Koordinat GPS wajib dikirim untuk validasi lokasi kampus.",
+            code: "LOCATION_REQUIRED",
+          },
+          { status: 400 }
+        );
+      }
 
       let nearestCampus = GUNADARMA_CAMPUSES[0];
       let minDistance = calculateHaversineDistanceMeters(
@@ -218,8 +241,23 @@ export async function POST(req: Request) {
       }
     }
 
-    // 2. Validate Session
-    const session = dbStore.getEnrichedSession(sessionId);
+    // 2. Validate Session (Supabase-first, fallback dbStore)
+    let session: any = null;
+    try {
+      const { data: sbSession } = await supabaseAdmin
+        .from("class_sessions")
+        .select("*, classes(*, courses(*), lecturers(*))")
+        .eq("id", sessionId)
+        .maybeSingle();
+      if (sbSession) session = sbSession;
+    } catch (e) {
+      console.warn("Supabase session lookup fallback:", e);
+    }
+
+    if (!session) {
+      session = dbStore.getEnrichedSession(sessionId);
+    }
+
     if (!session) {
       return NextResponse.json(
         { error: "Sesi perkuliahan tidak ditemukan." },
@@ -260,15 +298,26 @@ export async function POST(req: Request) {
       }
     }
 
-    // 4. Validate Course Enrollment (Mahasiswa harus terdaftar di kelas)
-    const isEnrolled = dbStore.enrollments.some(
+    // 4. Validate Course Enrollment (Supabase-first, fallback dbStore)
+    let isEnrolled = dbStore.enrollments.some(
       (e) => e.class_id === session.class_id && e.student_id === student.id
     );
+    if (!isEnrolled) {
+      try {
+        const { data: sbEnroll } = await supabaseAdmin
+          .from("course_enrollments")
+          .select("id")
+          .eq("class_id", session.class_id)
+          .eq("student_id", student.id)
+          .maybeSingle();
+        if (sbEnroll) isEnrolled = true;
+      } catch (_) {}
+    }
 
     // If not enrolled directly by ID, check if class group matches
     const classGroupMatches =
-      session.classes?.class_name.toLowerCase() ===
-      student.class_group.toLowerCase();
+      session.classes?.class_name?.toLowerCase() ===
+      student.class_group?.toLowerCase();
 
     if (!isEnrolled && !classGroupMatches) {
       return NextResponse.json(
@@ -280,10 +329,23 @@ export async function POST(req: Request) {
       );
     }
 
-    // 5. Check if already attended
-    const existingAttendance = dbStore.attendances.find(
-      (a) => a.session_id === sessionId && a.student_id === student.id
-    );
+    // 5. Check if already attended (Supabase-first, fallback dbStore)
+    let existingAttendance: any = null;
+    try {
+      const { data: sbAtt } = await supabaseAdmin
+        .from("attendances")
+        .select("*")
+        .eq("session_id", sessionId)
+        .eq("student_id", student.id)
+        .maybeSingle();
+      if (sbAtt) existingAttendance = sbAtt;
+    } catch (_) {}
+
+    if (!existingAttendance) {
+      existingAttendance = dbStore.attendances.find(
+        (a) => a.session_id === sessionId && a.student_id === student.id
+      );
+    }
 
     if (existingAttendance) {
       return NextResponse.json({
@@ -319,8 +381,9 @@ export async function POST(req: Request) {
       console.warn("Supabase attendance insert fallback:", e);
     }
 
-    // Insert to memory store
+    // Insert to memory store & persist
     dbStore.attendances.unshift(newAttendance);
+    dbStore.persist();
 
     // 7. Non-blocking Asynchronous WhatsApp Notification
     const courseName = session.classes?.courses?.name || "Mata Kuliah Kampus";

@@ -23,6 +23,84 @@ class _LoginScreenState extends State<LoginScreen> {
 
   final ApiService _apiService = ApiService();
 
+  @override
+  void initState() {
+    super.initState();
+    _loadSavedServerUrl();
+  }
+
+  Future<void> _loadSavedServerUrl() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getString("server_url");
+      if (saved != null && saved.trim().isNotEmpty) {
+        ApiService.baseUrl = saved.trim();
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _showServerConfigDialog() async {
+    final controller = TextEditingController(text: ApiService.baseUrl);
+    await showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text(
+          'Atur Alamat Server Kampus',
+          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Masukkan IP PC (contoh: http://10.240.65.25:3000) atau domain publik server web.',
+              style: TextStyle(fontSize: 12, color: Color(0xFF475569)),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: controller,
+              decoration: InputDecoration(
+                hintText: 'http://10.240.65.25:3000',
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF581C87),
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () async {
+              final raw = controller.text.trim().replaceAll(RegExp(r'/+$'), '');
+              if (raw.isNotEmpty) {
+                final normalized = raw.startsWith('http') ? raw : 'http://$raw';
+                ApiService.baseUrl = normalized;
+                final prefs = await SharedPreferences.getInstance();
+                await prefs.setString("server_url", normalized);
+                if (mounted) {
+                  setState(() {
+                    _errorMessage = null;
+                  });
+                }
+              }
+              if (ctx.mounted) Navigator.pop(ctx);
+            },
+            child: const Text('Simpan'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _handleLogin() async {
     final nim = _nimController.text.trim();
     final password = _passwordController.text.trim();
@@ -405,6 +483,22 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
 
                     const SizedBox(height: 18),
+
+                    // Server URL Config Button
+                    Center(
+                      child: TextButton.icon(
+                        onPressed: _showServerConfigDialog,
+                        icon: const Icon(Icons.dns_rounded, size: 16, color: Color(0xFF581C87)),
+                        label: Text(
+                          'Server: ${ApiService.baseUrl}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF581C87),
+                          ),
+                        ),
+                      ),
+                    ),
 
                     // Help Dialog Text
                     Center(

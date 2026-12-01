@@ -4,6 +4,7 @@ import { dbStore } from "@/lib/store";
 import crypto from "crypto";
 
 export async function GET() {
+  dbStore.syncFromDisk();
   try {
     const { data, error } = await supabaseAdmin
       .from("lecturers")
@@ -11,7 +12,12 @@ export async function GET() {
       .order("name", { ascending: true });
 
     if (!error && data && data.length > 0) {
-      return NextResponse.json(data);
+      const mergedMap = new Map<string, any>();
+      for (const row of data) mergedMap.set(row.id, row);
+      for (const localRow of dbStore.lecturers) {
+        if (!mergedMap.has(localRow.id)) mergedMap.set(localRow.id, localRow);
+      }
+      return NextResponse.json(Array.from(mergedMap.values()));
     }
   } catch (e) {
     console.warn("Supabase query fallback:", e);
@@ -89,8 +95,9 @@ export async function POST(req: Request) {
       console.warn("Supabase insert fallback:", dbErr);
     }
 
-    // 3. Save to in-memory store
+    // 3. Save to in-memory store & persist locally
     dbStore.lecturers.unshift(newLecturer);
+    dbStore.persist();
 
     return NextResponse.json(
       {

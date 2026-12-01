@@ -1,3 +1,5 @@
+import fs from "fs";
+import path from "path";
 import {
   Lecturer,
   Course,
@@ -7,6 +9,8 @@ import {
   Attendance,
   Permission,
 } from "./supabase";
+
+const LOCAL_DB_PATH = path.join(process.cwd(), ".ug-local-db.json");
 
 // In-Memory Seed Store matching supabase/schema_and_seed.sql
 export const initialLecturers: Lecturer[] = [];
@@ -189,6 +193,55 @@ class DatabaseStore {
   studentPasswords: Map<string, string> = new Map();
   lecturerPasswords: Map<string, string> = new Map();
 
+  constructor() {
+    this.syncFromDisk();
+  }
+
+  syncFromDisk(): void {
+    try {
+      if (!fs.existsSync(LOCAL_DB_PATH)) return;
+      const raw = fs.readFileSync(LOCAL_DB_PATH, "utf8");
+      if (!raw.trim()) return;
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed.lecturers)) this.lecturers = parsed.lecturers;
+      if (Array.isArray(parsed.courses) && parsed.courses.length > 0) this.courses = parsed.courses;
+      if (Array.isArray(parsed.classes)) this.classes = parsed.classes;
+      if (Array.isArray(parsed.students)) this.students = parsed.students;
+      if (Array.isArray(parsed.enrollments)) this.enrollments = parsed.enrollments;
+      if (Array.isArray(parsed.sessions)) this.sessions = parsed.sessions;
+      if (Array.isArray(parsed.attendances)) this.attendances = parsed.attendances;
+      if (Array.isArray(parsed.permissions)) this.permissions = parsed.permissions;
+      if (parsed.studentPasswords && typeof parsed.studentPasswords === "object") {
+        this.studentPasswords = new Map(Object.entries(parsed.studentPasswords));
+      }
+      if (parsed.lecturerPasswords && typeof parsed.lecturerPasswords === "object") {
+        this.lecturerPasswords = new Map(Object.entries(parsed.lecturerPasswords));
+      }
+    } catch (e) {
+      console.warn("Local DB read warning:", e);
+    }
+  }
+
+  persist(): void {
+    try {
+      const payload = {
+        lecturers: this.lecturers,
+        courses: this.courses,
+        classes: this.classes,
+        students: this.students,
+        enrollments: this.enrollments,
+        sessions: this.sessions,
+        attendances: this.attendances,
+        permissions: this.permissions,
+        studentPasswords: Object.fromEntries(this.studentPasswords),
+        lecturerPasswords: Object.fromEntries(this.lecturerPasswords),
+      };
+      fs.writeFileSync(LOCAL_DB_PATH, JSON.stringify(payload, null, 2), "utf8");
+    } catch (e) {
+      console.warn("Local DB write warning:", e);
+    }
+  }
+
   getStudentPassword(nim: string): string {
     return this.studentPasswords.get(nim.toLowerCase()) || nim;
   }
@@ -219,7 +272,8 @@ declare global {
 if (
   !global.__ug_db_store ||
   typeof (global.__ug_db_store as any).isValidToken !== "function" ||
-  typeof (global.__ug_db_store as any).getStudentPassword !== "function"
+  typeof (global.__ug_db_store as any).getStudentPassword !== "function" ||
+  typeof (global.__ug_db_store as any).persist !== "function"
 ) {
   global.__ug_db_store = new DatabaseStore();
 }

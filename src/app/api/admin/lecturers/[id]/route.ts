@@ -39,6 +39,8 @@ export async function PUT(
       ...(phone !== undefined && { phone }),
     };
 
+    dbStore.persist();
+
     return NextResponse.json({
       message: "Data dosen berhasil diperbarui",
       data: dbStore.lecturers[idx],
@@ -73,6 +75,7 @@ export async function DELETE(
     // In-memory delete
     dbStore.lecturers = dbStore.lecturers.filter((l) => l.id !== id);
     dbStore.lecturerPasswords.delete(target.nidn.toLowerCase());
+    dbStore.persist();
 
     return NextResponse.json({ message: "Data dosen berhasil dihapus" });
   } catch (error: any) {

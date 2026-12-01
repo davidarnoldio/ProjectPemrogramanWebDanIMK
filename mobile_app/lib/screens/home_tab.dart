@@ -180,26 +180,18 @@ class HomeTab extends StatelessWidget {
 
                   const SizedBox(height: 18),
 
-                  // 2. Royal Purple Gradient Greeting Banner (Mockup Reference)
+                  // 2. Clean Academic Greeting Card
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [
-                          Color(0xFF3B0764), // Deep Gunadarma purple
-                          Color(0xFF581C87), // Core royal purple
-                          Color(0xFF7E22CE), // Vivid violet accent
-                        ],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(22),
+                      color: const Color(0xFF581C87),
+                      borderRadius: BorderRadius.circular(20),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFF581C87).withValues(alpha: 0.30),
-                          blurRadius: 18,
-                          offset: const Offset(0, 8),
+                          color: const Color(0xFF581C87).withValues(alpha: 0.16),
+                          blurRadius: 14,
+                          offset: const Offset(0, 5),
                         ),
                       ],
                     ),
@@ -212,42 +204,38 @@ class HomeTab extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Halo, $firstName!',
+                                'Halo, $firstName',
                                 style: const TextStyle(
                                   fontSize: 20,
-                                  fontWeight: FontWeight.w900,
+                                  fontWeight: FontWeight.w800,
                                   color: Colors.white,
-                                  letterSpacing: -0.4,
+                                  letterSpacing: -0.3,
                                 ),
                               ),
                               const SizedBox(height: 4),
-                              const Text(
-                                'Semangat kuliah hari ini',
+                              Text(
+                                formattedDate,
                                 style: TextStyle(
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.w500,
-                                  color: Color(0xFFE9D5FF),
+                                  color: Colors.white.withValues(alpha: 0.82),
                                 ),
                               ),
                             ],
                           ),
                         ),
                         Container(
-                          width: 48,
-                          height: 48,
+                          width: 44,
+                          height: 44,
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.16),
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.28),
-                              width: 1.5,
-                            ),
+                            color: Colors.white.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(14),
                           ),
                           child: const Center(
                             child: Icon(
                               Icons.school_rounded,
-                              color: Color(0xFFFDE047),
-                              size: 24,
+                              color: Colors.white,
+                              size: 22,
                             ),
                           ),
                         ),
@@ -257,68 +245,55 @@ class HomeTab extends StatelessWidget {
 
                   const SizedBox(height: 16),
 
-                  // Live Active Attendance Alert Banner (Synchronized in Real-Time with Web)
+                  // Live Active Attendance Alert Banner (Clean Harmonious Academic Style)
                   if (unattemptedActiveSession != null) ...[
                     GestureDetector(
                       onTap: onOpenScanner,
                       child: Container(
                         width: double.infinity,
-                        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                         decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [Color(0xFF047857), Color(0xFF10B981)],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                          borderRadius: BorderRadius.circular(20),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(0xFF10B981).withValues(alpha: 0.35),
-                              blurRadius: 16,
-                              offset: const Offset(0, 6),
-                            ),
-                          ],
+                          color: const Color(0xFFECFDF5),
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: const Color(0xFFA7F3D0)),
                         ),
                         child: Row(
                           children: [
                             Container(
-                              width: 44,
-                              height: 44,
+                              width: 42,
+                              height: 42,
                               decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.20),
-                                borderRadius: BorderRadius.circular(14),
+                                color: const Color(0xFFD1FAE5),
+                                borderRadius: BorderRadius.circular(12),
                               ),
                               child: const Center(
                                 child: Icon(
                                   Icons.qr_code_scanner_rounded,
-                                  color: Colors.white,
-                                  size: 24,
+                                  color: Color(0xFF047857),
+                                  size: 22,
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 14),
+                            const SizedBox(width: 12),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Row(
+                                  const Row(
                                     children: [
-                                      Container(
-                                        width: 8,
-                                        height: 8,
-                                        decoration: const BoxDecoration(
-                                          color: Color(0xFFFDE047),
-                                          shape: BoxShape.circle,
-                                        ),
+                                      Icon(
+                                        Icons.circle,
+                                        size: 7,
+                                        color: Color(0xFF059669),
                                       ),
-                                      const SizedBox(width: 6),
-                                      const Text(
+                                      SizedBox(width: 6),
+                                      Text(
                                         "SESI PRESENSI AKTIF",
                                         style: TextStyle(
-                                          color: Color(0xFFD1FAE5),
+                                          color: Color(0xFF047857),
                                           fontSize: 10.5,
-                                          fontWeight: FontWeight.w900,
-                                          letterSpacing: 0.5,
+                                          fontWeight: FontWeight.w800,
+                                          letterSpacing: 0.4,
                                         ),
                                       ),
                                     ],
@@ -331,9 +306,9 @@ class HomeTab extends StatelessWidget {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
-                                      color: Colors.white,
+                                      color: Color(0xFF0F172A),
                                       fontSize: 13.5,
-                                      fontWeight: FontWeight.w800,
+                                      fontWeight: FontWeight.w700,
                                     ),
                                   ),
                                 ],
@@ -341,23 +316,23 @@ class HomeTab extends StatelessWidget {
                             ),
                             const SizedBox(width: 10),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFFDE047),
-                                borderRadius: BorderRadius.circular(12),
+                                color: const Color(0xFF059669),
+                                borderRadius: BorderRadius.circular(10),
                               ),
                               child: const Row(
                                 children: [
                                   Text(
                                     "Scan",
                                     style: TextStyle(
-                                      fontWeight: FontWeight.w900,
-                                      fontSize: 12.5,
-                                      color: Color(0xFF065F46),
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 12,
+                                      color: Colors.white,
                                     ),
                                   ),
                                   SizedBox(width: 3),
-                                  Icon(Icons.arrow_forward_rounded, size: 14, color: Color(0xFF065F46)),
+                                  Icon(Icons.arrow_forward_rounded, size: 14, color: Colors.white),
                                 ],
                               ),
                             ),

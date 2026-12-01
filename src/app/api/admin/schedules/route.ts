@@ -4,6 +4,7 @@ import { dbStore } from "@/lib/store";
 import crypto from "crypto";
 
 export async function GET() {
+  dbStore.syncFromDisk();
   try {
     // Attempt Supabase query
     const { data, error } = await supabaseAdmin
@@ -12,7 +13,12 @@ export async function GET() {
       .order("created_at", { ascending: false });
 
     if (!error && data && data.length > 0) {
-      return NextResponse.json(data);
+      const mergedMap = new Map<string, any>();
+      for (const row of data) mergedMap.set(row.id, row);
+      for (const localRow of dbStore.getEnrichedClasses()) {
+        if (!mergedMap.has(localRow.id)) mergedMap.set(localRow.id, localRow);
+      }
+      return NextResponse.json(Array.from(mergedMap.values()));
     }
   } catch (err) {
     console.warn("Supabase query fallback to memory store:", err);
@@ -105,6 +111,8 @@ export async function POST(req: Request) {
         if (enriched) createdList.push(enriched);
       }
 
+      dbStore.persist();
+
       return NextResponse.json(
         {
           message: `${createdList.length} jadwal perkuliahan berhasil diunggah`,
@@ -157,6 +165,7 @@ export async function POST(req: Request) {
 
     // Update in-memory store & auto-enroll matching students
     dbStore.addClassSchedule(newClass);
+    dbStore.persist();
     const enriched = dbStore.getEnrichedClass(newId);
 
     return NextResponse.json(

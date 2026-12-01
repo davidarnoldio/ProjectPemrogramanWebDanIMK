@@ -1,16 +1,30 @@
+import 'dart:convert';
 import 'package:dio/dio.dart';
 
 class ApiService {
-  // Current PC Wi-Fi LAN IP (updated to 192.168.100.99)
-  static String baseUrl = "http://192.168.100.99:3000";
+  // Current PC LAN/Hotspot IP (updated to 10.240.65.25)
+  static String baseUrl = "http://10.240.65.25:3000";
   static String? authToken;
 
+  static Map<String, dynamic>? _asMap(dynamic data) {
+    if (data is Map<String, dynamic>) return data;
+    if (data is Map) return Map<String, dynamic>.from(data);
+    if (data is String && data.trim().startsWith('{')) {
+      try {
+        final decoded = jsonDecode(data);
+        if (decoded is Map) return Map<String, dynamic>.from(decoded);
+      } catch (_) {}
+    }
+    return null;
+  }
+
   // Auto-discovery candidate hosts covering all development environments:
-  // 1. Current PC Wi-Fi IP (Physical Phone)
+  // 1. Current PC Wi-Fi / Hotspot IP (Physical Phone)
   // 2. 10.0.2.2 (Android Emulator host loopback)
-  // 3. localhost / 127.0.0.1 (Web, Windows Desktop, iOS Simulator)
+  // 3. localhost / 127.0.0.1 (Web, Windows Desktop, iOS Simulator, adb reverse)
   static List<String> get candidateHosts => [
     baseUrl,
+    "http://10.240.65.25:3000",
     "http://192.168.100.99:3000",
     "http://10.0.2.2:3000",
     "http://localhost:3000",
@@ -54,14 +68,16 @@ class ApiService {
           },
         );
 
-        if (res.statusCode == 200 && res.data["success"] == true) {
+        final data = _asMap(res.data);
+
+        if (res.statusCode == 200 && data != null && data["success"] == true) {
           baseUrl = host;
-          authToken = res.data["token"]?.toString();
+          authToken = data["token"]?.toString();
           return {
             "success": true,
-            "student": res.data["student"],
-            "token": res.data["token"],
-            "mustChangePassword": res.data["mustChangePassword"] == true,
+            "student": data["student"],
+            "token": data["token"],
+            "mustChangePassword": data["mustChangePassword"] == true,
           };
         }
 
@@ -69,16 +85,24 @@ class ApiService {
           baseUrl = host;
           return {
             "success": false,
-            "error": res.data["error"] ?? "NIM atau kata sandi tidak valid.",
+            "error": data?["error"]?.toString() ?? "NIM atau kata sandi tidak valid.",
           };
         }
+
+        lastNetworkError = "Server di $host mengembalikan respons tidak sesuai (HTTP ${res.statusCode}).";
       } on DioException catch (e) {
-        if (e.response?.data != null) {
-          baseUrl = host;
-          return {
-            "success": false,
-            "error": e.response?.data?["error"] ?? "NIM atau kata sandi tidak valid.",
-          };
+        if (e.response != null) {
+          final errMap = _asMap(e.response?.data);
+          if (errMap != null) {
+            baseUrl = host;
+            return {
+              "success": false,
+              "error": errMap["error"]?.toString() ?? "NIM atau kata sandi tidak valid.",
+            };
+          }
+          lastNetworkError =
+              "Server di $host merespons error HTTP ${e.response?.statusCode ?? '-'}. Pastikan URL mengarah ke server UG Attendance (Port 3000).";
+          continue;
         }
         lastNetworkError = "Tidak dapat menjangkau server di $host (Port 3000).";
       } catch (err) {
@@ -156,11 +180,12 @@ class ApiService {
           };
         }
       } on DioException catch (e) {
-        if (e.response?.data != null) {
+        final errMap = _asMap(e.response?.data);
+        if (errMap != null) {
           return {
             "success": false,
-            "error": e.response?.data?["error"] ?? "Token QR tidak valid.",
-            "code": e.response?.data?["code"] ?? "ERROR",
+            "error": errMap["error"]?.toString() ?? "Token QR tidak valid.",
+            "code": errMap["code"]?.toString() ?? "ERROR",
           };
         }
         lastError = "Koneksi ke $host terputus atau tidak dapat dijangkau.";
@@ -206,10 +231,11 @@ class ApiService {
           };
         }
       } on DioException catch (e) {
-        if (e.response?.data != null) {
+        final errMap = _asMap(e.response?.data);
+        if (errMap != null) {
           return {
             "success": false,
-            "error": e.response?.data?["error"] ?? "Gagal mengajukan izin.",
+            "error": errMap["error"]?.toString() ?? "Gagal mengajukan izin.",
           };
         }
       } catch (_) {}
@@ -277,10 +303,11 @@ class ApiService {
           };
         }
       } on DioException catch (e) {
-        if (e.response?.data != null) {
+        final errMap = _asMap(e.response?.data);
+        if (errMap != null) {
           return {
             "success": false,
-            "error": e.response?.data?["error"] ?? "Gagal mengubah kata sandi.",
+            "error": errMap["error"]?.toString() ?? "Gagal mengubah kata sandi.",
           };
         }
       } catch (_) {}

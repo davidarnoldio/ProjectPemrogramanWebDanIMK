@@ -50,7 +50,7 @@ export default function AdminStudentsPage() {
   const fetchStudents = async () => {
     try {
       setLoading(true);
-      const res = await fetch("/api/admin/students");
+      const res = await fetch("/api/admin/students", { cache: "no-store" });
       const data = await res.json();
       setStudents(Array.isArray(data) ? data : []);
     } catch (err) {

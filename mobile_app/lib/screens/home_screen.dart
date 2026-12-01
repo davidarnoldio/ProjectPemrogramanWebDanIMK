@@ -159,11 +159,11 @@ class _HomeScreenState extends State<HomeScreen> {
     ];
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFAF9FD),
+      backgroundColor: const Color(0xFFF8FAFC),
       body: BatikPageBackground(
         isLight: true,
         child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 250),
+          duration: const Duration(milliseconds: 220),
           switchInCurve: Curves.easeOutCubic,
           switchOutCurve: Curves.easeInCubic,
           child: KeyedSubtree(
@@ -173,21 +173,16 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
 
-      // Floating QR Scanner Action Button
+      // Clean Academic QR Scanner Floating Action Button
       floatingActionButton: Container(
         width: 56,
         height: 56,
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [Color(0xFF7E22CE), Color(0xFF581C87)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          shape: BoxShape.circle,
-          border: Border.all(color: const Color(0xFFFDE047), width: 2),
+          color: const Color(0xFF581C87),
+          borderRadius: BorderRadius.circular(18),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF581C87).withValues(alpha: 0.35),
+              color: const Color(0xFF581C87).withValues(alpha: 0.24),
               blurRadius: 14,
               offset: const Offset(0, 5),
             ),
@@ -197,12 +192,12 @@ class _HomeScreenState extends State<HomeScreen> {
           color: Colors.transparent,
           child: InkWell(
             onTap: _openScanner,
-            customBorder: const CircleBorder(),
+            borderRadius: BorderRadius.circular(18),
             child: const Center(
               child: Icon(
                 Icons.qr_code_scanner_rounded,
                 color: Colors.white,
-                size: 26,
+                size: 25,
               ),
             ),
           ),
@@ -210,21 +205,21 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
 
-      // Clean 3-Tab Bottom Navigation Bar matching the Mockup Reference
+      // Clean 3-Tab Bottom Navigation Bar
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           color: Colors.white,
-          border: Border(
+          border: const Border(
             top: BorderSide(
-              color: const Color(0xFFE2E8F0).withValues(alpha: 0.9),
+              color: Color(0xFFE2E8F0),
               width: 1,
             ),
           ),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF581C87).withValues(alpha: 0.06),
-              blurRadius: 16,
-              offset: const Offset(0, -4),
+              color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+              blurRadius: 10,
+              offset: const Offset(0, -2),
             ),
           ],
         ),

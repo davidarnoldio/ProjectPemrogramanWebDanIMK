@@ -5,6 +5,7 @@ import { normalizeWhatsAppNumber } from "@/lib/utils";
 import crypto from "crypto";
 
 export async function GET() {
+  dbStore.syncFromDisk();
   try {
     const { data, error } = await supabaseAdmin
       .from("students")
@@ -12,7 +13,13 @@ export async function GET() {
       .order("nim", { ascending: true });
 
     if (!error && data && data.length > 0) {
-      return NextResponse.json(data);
+      // Merge Supabase rows with local dbStore so newly added rows are never hidden by RLS
+      const mergedMap = new Map<string, any>();
+      for (const row of data) mergedMap.set(row.id, row);
+      for (const localRow of dbStore.students) {
+        if (!mergedMap.has(localRow.id)) mergedMap.set(localRow.id, localRow);
+      }
+      return NextResponse.json(Array.from(mergedMap.values()));
     }
   } catch (e) {
     console.warn("Supabase query fallback:", e);
@@ -127,6 +134,8 @@ export async function POST(req: Request) {
         // ignore duplicate or connection
       }
     }
+
+    dbStore.persist();
 
     return NextResponse.json(
       {

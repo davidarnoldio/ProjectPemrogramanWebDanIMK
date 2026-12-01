@@ -16,6 +16,9 @@ dist
 .env*.local
 !.env.example
 
+# Local development database cache
+.ug-local-db.json
+
 # Vercel
 .vercel
 

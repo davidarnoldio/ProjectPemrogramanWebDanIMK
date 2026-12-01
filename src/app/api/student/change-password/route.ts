@@ -49,8 +49,9 @@ export async function POST(req: Request) {
       }
     }
 
-    // 3. Persist new password in memory store
+    // 3. Persist new password in memory store & disk
     dbStore.setStudentPassword(nim, newPassword);
+    dbStore.persist();
 
     // 3. Try updating Supabase auth user password
     try {

@@ -7,9 +7,61 @@ export async function GET(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  dbStore.syncFromDisk();
   const { id } = await params;
-  const session = dbStore.getEnrichedSession(id);
 
+  // 1. Try Supabase-first query
+  try {
+    const { data: sbSession, error: sessErr } = await supabaseAdmin
+      .from("class_sessions")
+      .select("*, classes(*, courses(*), lecturers(*))")
+      .eq("id", id)
+      .maybeSingle();
+
+    if (!sessErr && sbSession) {
+      const [attRes, enrollRes, allStudentsRes] = await Promise.all([
+        supabaseAdmin
+          .from("attendances")
+          .select("*, students(*)")
+          .eq("session_id", id)
+          .order("scanned_at", { ascending: false }),
+        supabaseAdmin
+          .from("course_enrollments")
+          .select("student_id")
+          .eq("class_id", sbSession.class_id),
+        supabaseAdmin.from("students").select("*"),
+      ]);
+
+      const attendances = attRes.data || [];
+      const enrolledIds = new Set(
+        (enrollRes.data || []).map((e: any) => e.student_id)
+      );
+      const className = sbSession.classes?.class_name?.toLowerCase();
+      const enrolledStudents = (allStudentsRes.data || []).filter(
+        (s: any) =>
+          enrolledIds.has(s.id) ||
+          (className && s.class_group?.toLowerCase() === className)
+      );
+
+      return NextResponse.json({
+        session: sbSession,
+        attendances,
+        enrolledStudents,
+        stats: {
+          totalEnrolled: enrolledStudents.length,
+          totalPresent: attendances.filter((a: any) => a.status === "HADIR").length,
+          totalPermission: attendances.filter((a: any) => a.status === "IZIN").length,
+          totalSick: attendances.filter((a: any) => a.status === "SAKIT").length,
+          totalAbsent: attendances.filter((a: any) => a.status === "ALPA").length,
+        },
+      });
+    }
+  } catch (e) {
+    console.warn("Supabase GET /api/lecturer/sessions/[id] fallback:", e);
+  }
+
+  // 2. Fallback to local dbStore
+  const session = dbStore.getEnrichedSession(id);
   if (!session) {
     return NextResponse.json({ error: "Sesi tidak ditemukan" }, { status: 404 });
   }
@@ -36,34 +88,109 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    dbStore.syncFromDisk();
     const { id } = await params;
     const body = await req.json();
     const { status, topic, custom_room } = body;
 
+    // 1. Check session existence (Supabase-first, fallback dbStore)
+    let sbSession: any = null;
+    try {
+      const { data } = await supabaseAdmin
+        .from("class_sessions")
+        .select("*, classes(*, courses(*), lecturers(*))")
+        .eq("id", id)
+        .maybeSingle();
+      if (data) sbSession = data;
+    } catch (_) {}
+
     const idx = dbStore.sessions.findIndex((s) => s.id === id);
-    if (idx === -1) {
+    if (!sbSession && idx === -1) {
       return NextResponse.json({ error: "Sesi perkuliahan tidak ditemukan" }, { status: 404 });
     }
 
-    if (status) dbStore.sessions[idx].status = status;
-    if (topic) dbStore.sessions[idx].topic = topic;
-    if (custom_room !== undefined) dbStore.sessions[idx].custom_room = custom_room;
+    const nowIso = new Date().toISOString();
+    let newToken: string | null = null;
+    let expiresIso: string | null = null;
 
     if (status === "OPEN") {
-      dbStore.sessions[idx].ended_at = null;
-      const newToken = "UG_TOKEN_" + Math.random().toString(36).substring(2, 9);
-      dbStore.sessions[idx].active_qr_token = newToken;
+      newToken = "UG_TOKEN_" + Math.random().toString(36).substring(2, 9);
       const expiresTimestamp = Date.now() + 15000;
-      dbStore.sessions[idx].token_expires_at = new Date(expiresTimestamp).toISOString();
+      expiresIso = new Date(expiresTimestamp).toISOString();
       dbStore.addValidToken(id, newToken, expiresTimestamp);
-    } else if (status === "CLOSED") {
-      dbStore.sessions[idx].ended_at = new Date().toISOString();
-      dbStore.sessions[idx].active_qr_token = null;
+    }
 
-      // Auto-mark absent enrolled students as ALPA when closing session
-      const closedSession = dbStore.sessions[idx];
-      const enrolled = dbStore.getEnrolledStudents(closedSession.class_id);
-      const nowIso = new Date().toISOString();
+    // 2. Update local store if present
+    if (idx !== -1) {
+      if (status) dbStore.sessions[idx].status = status;
+      if (topic) dbStore.sessions[idx].topic = topic;
+      if (custom_room !== undefined) dbStore.sessions[idx].custom_room = custom_room;
+
+      if (status === "OPEN") {
+        dbStore.sessions[idx].ended_at = null;
+        dbStore.sessions[idx].active_qr_token = newToken;
+        dbStore.sessions[idx].token_expires_at = expiresIso;
+      } else if (status === "CLOSED") {
+        dbStore.sessions[idx].ended_at = nowIso;
+        dbStore.sessions[idx].active_qr_token = null;
+      }
+    }
+
+    // 3. Update Supabase
+    try {
+      await supabaseAdmin
+        .from("class_sessions")
+        .update({
+          ...(status && { status }),
+          ...(topic && { topic }),
+          ...(custom_room !== undefined && { custom_room }),
+          ...(status === "OPEN" && {
+            ended_at: null,
+            active_qr_token: newToken,
+            token_expires_at: expiresIso,
+          }),
+          ...(status === "CLOSED" && {
+            ended_at: nowIso,
+            active_qr_token: null,
+          }),
+        })
+        .eq("id", id);
+    } catch (e) {
+      console.warn("Supabase session update fallback:", e);
+    }
+
+    // 4. Auto-mark absent enrolled students as ALPA when closing session
+    if (status === "CLOSED") {
+      const targetClassId = sbSession?.class_id || dbStore.sessions[idx]?.class_id;
+      const targetClassName = sbSession?.classes?.class_name?.toLowerCase();
+
+      let enrolled: any[] = [];
+      let existingAttStudentIds = new Set<string>();
+
+      try {
+        const [enrollRes, allStudentsRes, attRes] = await Promise.all([
+          supabaseAdmin.from("course_enrollments").select("student_id").eq("class_id", targetClassId),
+          supabaseAdmin.from("students").select("*"),
+          supabaseAdmin.from("attendances").select("student_id").eq("session_id", id),
+        ]);
+        if (allStudentsRes.data && allStudentsRes.data.length > 0) {
+          const enrolledIds = new Set((enrollRes.data || []).map((e: any) => e.student_id));
+          enrolled = allStudentsRes.data.filter(
+            (s: any) =>
+              enrolledIds.has(s.id) ||
+              (targetClassName && s.class_group?.toLowerCase() === targetClassName)
+          );
+          existingAttStudentIds = new Set((attRes.data || []).map((a: any) => a.student_id));
+        }
+      } catch (_) {}
+
+      if (enrolled.length === 0 && targetClassId) {
+        enrolled = dbStore.getEnrolledStudents(targetClassId);
+        existingAttStudentIds = new Set(
+          dbStore.attendances.filter((a) => a.session_id === id).map((a) => a.student_id)
+        );
+      }
+
       const alpaRecords: Array<{
         id: string;
         session_id: string;
@@ -73,10 +200,7 @@ export async function PUT(
       }> = [];
 
       for (const st of enrolled) {
-        const hasAtt = dbStore.attendances.some(
-          (a) => a.session_id === id && a.student_id === st.id
-        );
-        if (!hasAtt) {
+        if (!existingAttStudentIds.has(st.id)) {
           const alpaId = crypto.randomUUID();
           dbStore.attendances.push({
             id: alpaId,
@@ -105,34 +229,28 @@ export async function PUT(
       }
     }
 
-    try {
-      await supabaseAdmin
-        .from("class_sessions")
-        .update({
-          ...(status && { status }),
-          ...(topic && { topic }),
-          ...(custom_room !== undefined && { custom_room }),
-          ...(status === "OPEN" && {
-            ended_at: null,
-            active_qr_token: dbStore.sessions[idx].active_qr_token,
-            token_expires_at: dbStore.sessions[idx].token_expires_at,
-          }),
-          ...(status === "CLOSED" && {
-            ended_at: new Date().toISOString(),
-            active_qr_token: null,
-          }),
-        })
-        .eq("id", id);
-    } catch (e) {
-      console.warn("Supabase session update fallback:", e);
-    }
+    dbStore.persist();
+
+    const updatedData =
+      dbStore.getEnrichedSession(id) ||
+      (sbSession
+        ? {
+            ...sbSession,
+            ...(status && { status }),
+            ...(topic && { topic }),
+            ...(custom_room !== undefined && { custom_room }),
+          }
+        : null);
 
     return NextResponse.json({
       message: "Sesi berhasil diperbarui",
-      data: dbStore.getEnrichedSession(id),
+      data: updatedData,
     });
   } catch (error: any) {
-    return NextResponse.json({ error: error.message || "Gagal mengupdate sesi" }, { status: 500 });
+    return NextResponse.json(
+      { error: error.message || "Gagal mengupdate sesi" },
+      { status: 500 }
+    );
   }
 }
 
@@ -142,6 +260,7 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    dbStore.syncFromDisk();
     const { id: sessionId } = await params;
     const body = await req.json();
     const { studentId, status } = body; // status: 'HADIR' | 'IZIN' | 'SAKIT' | 'ALPA'
@@ -161,59 +280,104 @@ export async function PATCH(
       );
     }
 
-    const targetSession = dbStore.sessions.find((s) => s.id === sessionId);
-    if (!targetSession) {
+    // Verify session exists (Supabase-first, fallback dbStore)
+    let sessionExists = dbStore.sessions.some((s) => s.id === sessionId);
+    if (!sessionExists) {
+      try {
+        const { data } = await supabaseAdmin
+          .from("class_sessions")
+          .select("id")
+          .eq("id", sessionId)
+          .maybeSingle();
+        if (data) sessionExists = true;
+      } catch (_) {}
+    }
+    if (!sessionExists) {
       return NextResponse.json({ error: "Sesi tidak ditemukan" }, { status: 404 });
     }
 
-    const student = dbStore.students.find((s) => s.id === studentId);
+    // Verify student exists (Supabase-first, fallback dbStore)
+    let student: any = dbStore.students.find((s) => s.id === studentId);
+    if (!student) {
+      try {
+        const { data } = await supabaseAdmin
+          .from("students")
+          .select("*")
+          .eq("id", studentId)
+          .maybeSingle();
+        if (data) student = data;
+      } catch (_) {}
+    }
     if (!student) {
       return NextResponse.json({ error: "Mahasiswa tidak ditemukan" }, { status: 404 });
     }
 
-    const existingIdx = dbStore.attendances.findIndex(
-      (a) => a.session_id === sessionId && a.student_id === studentId
-    );
+    const scannedAt = new Date().toISOString();
 
-    if (existingIdx !== -1) {
-      dbStore.attendances[existingIdx].status = status;
-      try {
+    // Update or insert in Supabase
+    try {
+      const { data: sbExisting } = await supabaseAdmin
+        .from("attendances")
+        .select("id")
+        .eq("session_id", sessionId)
+        .eq("student_id", studentId)
+        .maybeSingle();
+
+      if (sbExisting) {
         await supabaseAdmin
           .from("attendances")
           .update({ status })
-          .eq("session_id", sessionId)
-          .eq("student_id", studentId);
-      } catch (e) {
-        console.warn("Supabase attendance update fallback:", e);
+          .eq("id", sbExisting.id);
+      } else {
+        await supabaseAdmin.from("attendances").insert({
+          id: crypto.randomUUID(),
+          session_id: sessionId,
+          student_id: studentId,
+          status,
+          scanned_at: scannedAt,
+        });
       }
+    } catch (e) {
+      console.warn("Supabase attendance patch fallback:", e);
+    }
+
+    // Update or insert in local dbStore
+    const existingIdx = dbStore.attendances.findIndex(
+      (a) => a.session_id === sessionId && a.student_id === studentId
+    );
+    if (existingIdx !== -1) {
+      dbStore.attendances[existingIdx].status = status;
     } else {
-      const newAtt = {
+      dbStore.attendances.unshift({
         id: crypto.randomUUID(),
         session_id: sessionId,
         student_id: studentId,
         status,
-        scanned_at: new Date().toISOString(),
+        scanned_at: scannedAt,
         students: student,
-      };
-      dbStore.attendances.unshift(newAtt);
-      try {
-        await supabaseAdmin.from("attendances").insert({
-          id: newAtt.id,
-          session_id: sessionId,
-          student_id: studentId,
-          status,
-          scanned_at: newAtt.scanned_at,
-        });
-      } catch (e) {
-        console.warn("Supabase attendance insert fallback:", e);
-      }
+      });
     }
+    dbStore.persist();
+
+    // Return latest attendances (Supabase-first, fallback dbStore)
+    let latestAttendances: any[] = dbStore.getAttendancesForSession(sessionId);
+    try {
+      const { data: sbAtts } = await supabaseAdmin
+        .from("attendances")
+        .select("*, students(*)")
+        .eq("session_id", sessionId)
+        .order("scanned_at", { ascending: false });
+      if (sbAtts && sbAtts.length > 0) latestAttendances = sbAtts;
+    } catch (_) {}
 
     return NextResponse.json({
       message: `Status presensi untuk ${student.name} berhasil diperbarui menjadi ${status}`,
-      attendances: dbStore.getAttendancesForSession(sessionId),
+      attendances: latestAttendances,
     });
   } catch (error: any) {
-    return NextResponse.json({ error: error.message || "Gagal mengubah status presensi" }, { status: 500 });
+    return NextResponse.json(
+      { error: error.message || "Gagal mengubah status presensi" },
+      { status: 500 }
+    );
   }
 }

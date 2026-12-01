@@ -178,15 +178,9 @@ ALTER PUBLICATION supabase_realtime ADD TABLE class_sessions;
 -- DUMMY SEED DATA (DOSEN, MATA KULIAH, JADWAL MENGAJAR, & MAHASISWA)
 -- ============================================================================
 
--- 1. Dummy Dosen
-INSERT INTO lecturers (id, nidn, name, department, email, phone) VALUES
-('11111111-1111-1111-1111-111111111101', '0412088501', 'Dr. Budi Santoso, S.Kom., M.M.S.I.', 'Sistem Informasi', 'budi.santoso@dosenkampus.com', '6281210000001'),
-('11111111-1111-1111-1111-111111111102', '0425039002', 'Rina Wijaya, S.T., M.Kom.', 'Sistem Informasi', 'rina.wijaya@dosenkampus.com', '6281210000002'),
-('11111111-1111-1111-1111-111111111103', '0410118803', 'Hendra Kusuma, S.Kom., M.T.I.', 'Teknik Informatika', 'hendra.kusuma@dosenkampus.com', '6281210000003'),
-('11111111-1111-1111-1111-111111111104', '0405079204', 'Siti Aminah, S.Si., M.Kom.', 'Sistem Informasi', 'siti.aminah@dosenkampus.com', '6281210000004'),
-('11111111-1111-1111-1111-111111111105', '0419018705', 'Arif Rahman Hakim, S.Kom., M.Sc.', 'Teknik Informatika', 'arif.hakim@dosenkampus.com', '6281210000005');
+-- 1. Data Dosen dikosongkan (diinput melalui Portal Admin)
 
--- 2. Dummy Mata Kuliah
+-- 2. Master Mata Kuliah
 INSERT INTO courses (id, code, name, sks, department) VALUES
 ('22222222-2222-2222-2222-222222222201', 'AK045201', 'Analisis & Perancangan Sistem Informasi', 3, 'Sistem Informasi'),
 ('22222222-2222-2222-2222-222222222202', 'AK045202', 'Pemrograman Web Berbasis Framework', 3, 'Sistem Informasi'),
@@ -194,11 +188,7 @@ INSERT INTO courses (id, code, name, sks, department) VALUES
 ('22222222-2222-2222-2222-222222222204', 'IT045301', 'Pemrograman Perangkat Bergerak (Mobile)', 3, 'Teknik Informatika'),
 ('22222222-2222-2222-2222-222222222205', 'AK045204', 'Manajemen Proyek Sistem Informasi', 2, 'Sistem Informasi');
 
--- 3. Dummy Mahasiswa
-INSERT INTO students (id, nim, name, department, class_group, semester, parent_phone) VALUES
-('44444444-4444-4444-4444-444444444401', '10124001', 'Ahmad Fauzi', 'Sistem Informasi', '2KA01', 4, '6281299990001'),
-('44444444-4444-4444-4444-444444444402', '10124002', 'Nadya Putri Utami', 'Sistem Informasi', '2KA01', 4, '6281299990002'),
-('44444444-4444-4444-4444-444444444403', '10124003', 'Rizky Ramadhan', 'Sistem Informasi', '2KA02', 4, '6281299990003');
+-- 3. Data Mahasiswa dikosongkan (diinput melalui Portal Admin)
 
 -- 4. JADWAL MENGAJAR (CLASSES) - DIKOSONGKAN
 -- Data dummy jadwal mengajar perkuliahan dikosongkan agar dosen dapat mengunggah (upload) 

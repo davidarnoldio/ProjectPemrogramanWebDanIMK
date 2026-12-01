@@ -46,7 +46,7 @@ export default function AdminLecturersPage() {
   const fetchLecturers = async () => {
     try {
       setLoading(true);
-      const res = await fetch("/api/admin/lecturers");
+      const res = await fetch("/api/admin/lecturers", { cache: "no-store" });
       const data = await res.json();
       setLecturers(Array.isArray(data) ? data : []);
     } catch (err) {
@@ -354,7 +354,7 @@ export default function AdminLecturersPage() {
                   </label>
                   <input
                     type="text"
-                    placeholder="Contoh: 0412088501"
+                    placeholder="Masukkan NIDN dosen"
                     value={formData.nidn}
                     onChange={(e) => handleNidnChange(e.target.value)}
                     required
@@ -370,7 +370,7 @@ export default function AdminLecturersPage() {
                   </label>
                   <input
                     type="text"
-                    placeholder="Contoh: Dr. Budi Santoso, S.Kom., M.M.S.I."
+                    placeholder="Masukkan nama lengkap & gelar dosen"
                     value={formData.name}
                     onChange={(e) =>
                       setFormData({ ...formData, name: e.target.value })
