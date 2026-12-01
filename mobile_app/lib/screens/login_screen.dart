@@ -125,11 +125,17 @@ class _LoginScreenState extends State<LoginScreen> {
       if (res["success"] == true && res["student"] != null) {
         final student = Map<String, dynamic>.from(res["student"] as Map);
         final token = res["token"]?.toString();
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString("student_session", jsonEncode(student));
         if (token != null && token.isNotEmpty) {
-          await prefs.setString("auth_token", token);
           ApiService.authToken = token;
+        }
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString("student_session", jsonEncode(student));
+          if (token != null && token.isNotEmpty) {
+            await prefs.setString("auth_token", token);
+          }
+        } catch (prefErr) {
+          debugPrint("SharedPreferences save warning: $prefErr");
         }
 
         final bool mustChangePassword = res["mustChangePassword"] == true;
