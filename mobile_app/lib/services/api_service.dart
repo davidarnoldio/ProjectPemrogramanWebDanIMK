@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 
 class ApiService {
-  // Current PC LAN/Hotspot IP (updated to 10.240.65.25)
-  static String baseUrl = "http://10.240.65.25:3000";
+  // Production Vercel server URL (default)
+  static String baseUrl = "https://imksistemabsensi.vercel.app";
   static String? authToken;
 
   static Map<String, dynamic>? _asMap(dynamic data) {
@@ -18,24 +18,20 @@ class ApiService {
     return null;
   }
 
-  // Auto-discovery candidate hosts covering all development environments:
-  // 1. Current PC Wi-Fi / Hotspot IP (Physical Phone)
-  // 2. 10.0.2.2 (Android Emulator host loopback)
-  // 3. localhost / 127.0.0.1 (Web, Windows Desktop, iOS Simulator, adb reverse)
+  // Auto-discovery candidate hosts (Production Vercel first, local dev fallbacks below)
   static List<String> get candidateHosts => [
     baseUrl,
+    "https://imksistemabsensi.vercel.app",
     "http://10.240.65.25:3000",
-    "http://192.168.100.99:3000",
     "http://10.0.2.2:3000",
     "http://localhost:3000",
     "http://127.0.0.1:3000",
-    "http://192.168.100.58:3000",
   ];
 
   final Dio _dio = Dio(
     BaseOptions(
-      connectTimeout: const Duration(seconds: 4),
-      receiveTimeout: const Duration(seconds: 4),
+      connectTimeout: const Duration(seconds: 12),
+      receiveTimeout: const Duration(seconds: 12),
       headers: {
         "Content-Type": "application/json",
       },
@@ -149,7 +145,15 @@ class ApiService {
   }) async {
     final hostsToTry = <String>[];
     if (preferredHost != null && preferredHost.isNotEmpty) {
-      hostsToTry.add(preferredHost.startsWith("http") ? preferredHost : "http://$preferredHost");
+      if (preferredHost.startsWith("http")) {
+        hostsToTry.add(preferredHost);
+      } else {
+        final isLocal = preferredHost.contains("localhost") ||
+            preferredHost.contains("127.0.0.1") ||
+            preferredHost.contains(":3000") ||
+            RegExp(r'^\d+\.\d+\.\d+\.\d+').hasMatch(preferredHost);
+        hostsToTry.add(isLocal ? "http://$preferredHost" : "https://$preferredHost");
+      }
     }
     hostsToTry.addAll(candidateHosts);
     final uniqueHosts = hostsToTry.toSet().toList();

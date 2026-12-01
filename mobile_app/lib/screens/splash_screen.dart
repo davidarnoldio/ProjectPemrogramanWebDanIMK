@@ -53,6 +53,10 @@ class _SplashScreenState extends State<SplashScreen>
   Future<void> _checkSessionAndNavigate() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      final savedServer = prefs.getString("server_url");
+      if (savedServer != null && savedServer.trim().isNotEmpty) {
+        ApiService.baseUrl = savedServer.trim();
+      }
       final sessionStr = prefs.getString("student_session");
       final tokenStr = prefs.getString("auth_token");
       if (sessionStr != null &&

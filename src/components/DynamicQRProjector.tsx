@@ -203,7 +203,7 @@ export default function DynamicQRProjector({
   const currentHost =
     typeof window !== "undefined" && window.location.host
       ? window.location.host
-      : "192.168.100.99:3000";
+      : "imksistemabsensi.vercel.app";
 
   const qrPayload = JSON.stringify({
     app: "UG_ATTENDANCE",
