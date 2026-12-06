@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:ug_attendance_mobile/widgets/batik_widgets.dart';
 import 'package:ug_attendance_mobile/widgets/aesthetic_page.dart';
 
 class HistoryTab extends StatefulWidget {
@@ -136,18 +135,14 @@ class _HistoryTabState extends State<HistoryTab> {
                   'Riwayat Presensi',
                   style: TextStyle(
                     fontSize: 22,
-                    fontWeight: FontWeight.w900,
-                    color: Color(0xFF0F172A),
-                    letterSpacing: -0.5,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF171717),
+                    letterSpacing: -0.4,
                   ),
                 ),
               ),
 
-              // Top Batik Ribbon Trim
-              const BatikRibbonTrim(height: 3),
-              const SizedBox(height: 14),
-
-              // Dropdown filters - Solid White Boxes
+              // Filter Row - Clean Swiss Surface
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Row(
@@ -158,15 +153,8 @@ class _HistoryTabState extends State<HistoryTab> {
                             horizontal: 14, vertical: 10),
                         decoration: BoxDecoration(
                           color: Colors.white,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.12),
-                              blurRadius: 6,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFFE7E7EB)),
                         ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -176,11 +164,11 @@ class _HistoryTabState extends State<HistoryTab> {
                               style: const TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
-                                color: Color(0xFF1E293B),
+                                color: Color(0xFF171717),
                               ),
                             ),
                             const Icon(Icons.keyboard_arrow_down_rounded,
-                                size: 18, color: Color(0xFF581C87)),
+                                size: 18, color: Color(0xFF542080)),
                           ],
                         ),
                       ),
@@ -191,15 +179,8 @@ class _HistoryTabState extends State<HistoryTab> {
                           horizontal: 14, vertical: 10),
                       decoration: BoxDecoration(
                         color: Colors.white,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.12),
-                            blurRadius: 6,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFE7E7EB)),
                       ),
                       child: Row(
                         children: [
@@ -208,12 +189,12 @@ class _HistoryTabState extends State<HistoryTab> {
                             style: const TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
-                              color: Color(0xFF1E293B),
+                              color: Color(0xFF171717),
                             ),
                           ),
                           const SizedBox(width: 4),
                           const Icon(Icons.keyboard_arrow_down_rounded,
-                              size: 18, color: Color(0xFF581C87)),
+                              size: 18, color: Color(0xFF542080)),
                         ],
                       ),
                     ),
@@ -223,22 +204,22 @@ class _HistoryTabState extends State<HistoryTab> {
 
               const SizedBox(height: 16),
 
-              // 4 Stat Summary Pills
+              // 4 Stat Summary Pills (Exact Swiss Semantic Palette)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Row(
                   children: [
-                    _buildStatPill("Hadir", "${_countStatus('Hadir')}", const Color(0xFFDCFCE7),
-                        const Color(0xFF15803D)),
+                    _buildStatPill("Hadir", "${_countStatus('Hadir')}", const Color(0xFFE8F5EE),
+                        const Color(0xFF168653)),
                     const SizedBox(width: 8),
-                    _buildStatPill("Izin", "${_countStatus('Izin')}", const Color(0xFFDBEAFE),
-                        const Color(0xFF1D4ED8)),
+                    _buildStatPill("Izin", "${_countStatus('Izin')}", const Color(0xFFFEF4E6),
+                        const Color(0xFFD98A24)),
                     const SizedBox(width: 8),
-                    _buildStatPill("Sakit", "${_countStatus('Sakit')}", const Color(0xFFFEF3C7),
-                        const Color(0xFFB45309)),
+                    _buildStatPill("Sakit", "${_countStatus('Sakit')}", const Color(0xFFFEF4E6),
+                        const Color(0xFFD98A24)),
                     const SizedBox(width: 8),
-                    _buildStatPill("Alpa", "${_countStatus('Alpa')}", const Color(0xFFFEE2E2),
-                        const Color(0xFFB91C1C)),
+                    _buildStatPill("Alpa", "${_countStatus('Alpa')}", const Color(0xFFFDECEC),
+                        const Color(0xFFD43B3B)),
                   ],
                 ),
               ),

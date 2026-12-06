@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:ug_attendance_mobile/screens/splash_screen.dart';
+import 'package:ug_attendance_mobile/theme/swiss_theme.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -14,27 +15,7 @@ class UGAttendanceApp extends StatelessWidget {
     return MaterialApp(
       title: 'UG Attendance',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF581C87), // Gunadarma Royal Purple
-          primary: const Color(0xFF581C87),
-          secondary: const Color(0xFF7E22CE),
-          surface: Colors.white,
-        ),
-        scaffoldBackgroundColor: const Color(0xFFF8FAFC),
-        appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFF581C87),
-          foregroundColor: Colors.white,
-          elevation: 0,
-          centerTitle: true,
-          titleTextStyle: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            letterSpacing: -0.2,
-          ),
-        ),
-      ),
+      theme: SwissTheme.lightTheme,
       home: const SplashScreen(),
     );
   }

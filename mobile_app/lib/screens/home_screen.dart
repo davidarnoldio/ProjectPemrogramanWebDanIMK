@@ -97,20 +97,25 @@ class _HomeScreenState extends State<HomeScreen> {
       context,
       AestheticPageRoute(
         page: Scaffold(
-          backgroundColor: const Color(0xFFFAF9FD),
+          backgroundColor: const Color(0xFFF7F7F8),
           appBar: AppBar(
-            backgroundColor: const Color(0xFF581C87),
-            foregroundColor: Colors.white,
+            backgroundColor: const Color(0xFFFFFFFF),
+            foregroundColor: const Color(0xFF171717),
             title: const Text(
               'Jadwal Kuliah',
               style: TextStyle(
                 fontSize: 17,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF171717),
               ),
             ),
             elevation: 0,
+            bottom: const PreferredSize(
+              preferredSize: Size.fromHeight(1),
+              child: Divider(height: 1, color: Color(0xFFE7E7EB)),
+            ),
             leading: IconButton(
-              icon: const Icon(Icons.arrow_back_rounded),
+              icon: const Icon(Icons.arrow_back_rounded, color: Color(0xFF171717)),
               onPressed: () => Navigator.pop(context),
             ),
           ),
@@ -159,7 +164,7 @@ class _HomeScreenState extends State<HomeScreen> {
     ];
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: const Color(0xFFF7F7F8),
       body: BatikPageBackground(
         isLight: true,
         child: AnimatedSwitcher(
@@ -173,18 +178,18 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
 
-      // Clean Academic QR Scanner Floating Action Button
+      // Swiss Minimalist QR Scanner Action Button
       floatingActionButton: Container(
         width: 56,
         height: 56,
         decoration: BoxDecoration(
-          color: const Color(0xFF581C87),
-          borderRadius: BorderRadius.circular(18),
+          color: const Color(0xFF542080),
+          borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF581C87).withValues(alpha: 0.24),
-              blurRadius: 14,
-              offset: const Offset(0, 5),
+              color: const Color(0xFF542080).withValues(alpha: 0.22),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
             ),
           ],
         ),
@@ -192,12 +197,12 @@ class _HomeScreenState extends State<HomeScreen> {
           color: Colors.transparent,
           child: InkWell(
             onTap: _openScanner,
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(16),
             child: const Center(
               child: Icon(
                 Icons.qr_code_scanner_rounded,
                 color: Colors.white,
-                size: 25,
+                size: 24,
               ),
             ),
           ),
@@ -207,21 +212,14 @@ class _HomeScreenState extends State<HomeScreen> {
 
       // Clean 3-Tab Bottom Navigation Bar
       bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          border: const Border(
+        decoration: const BoxDecoration(
+          color: Color(0xFFFFFFFF),
+          border: Border(
             top: BorderSide(
-              color: Color(0xFFE2E8F0),
+              color: Color(0xFFE7E7EB),
               width: 1,
             ),
           ),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF0F172A).withValues(alpha: 0.04),
-              blurRadius: 10,
-              offset: const Offset(0, -2),
-            ),
-          ],
         ),
         child: SafeArea(
           top: false,
@@ -267,8 +265,8 @@ class _HomeScreenState extends State<HomeScreen> {
     required String label,
     required bool isSelected,
   }) {
-    const activeColor = Color(0xFF581C87);
-    const inactiveColor = Color(0xFF94A3B8);
+    const activeColor = Color(0xFF542080);
+    const inactiveColor = Color(0xFF777780);
 
     return Expanded(
       child: InkWell(

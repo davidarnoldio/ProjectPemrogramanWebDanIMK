@@ -106,22 +106,13 @@ class _ScheduleTabState extends State<ScheduleTab> {
                         width: 48,
                         padding: const EdgeInsets.symmetric(vertical: 10),
                         decoration: BoxDecoration(
-                          color: isSelected ? const Color(0xFF581C87) : Colors.white,
-                          borderRadius: BorderRadius.circular(14),
+                          color: isSelected ? const Color(0xFF542080) : Colors.white,
+                          borderRadius: BorderRadius.circular(12),
                           border: Border.all(
                             color: isSelected
-                                ? const Color(0xFF581C87)
-                                : const Color(0xFFE2E8F0),
+                                ? const Color(0xFF542080)
+                                : const Color(0xFFE7E7EB),
                           ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: isSelected
-                                  ? const Color(0xFF581C87).withValues(alpha: 0.18)
-                                  : const Color(0xFF0F172A).withValues(alpha: 0.03),
-                              blurRadius: 8,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
                         ),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,

@@ -90,8 +90,23 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: const Color(0xFFF7F7F8),
       appBar: AppBar(
-        title: const Text("Ganti Password Baru"),
+        backgroundColor: const Color(0xFFFFFFFF),
+        foregroundColor: const Color(0xFF171717),
+        elevation: 0,
+        title: const Text(
+          "Ganti Kata Sandi",
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            color: Color(0xFF171717),
+          ),
+        ),
+        bottom: const PreferredSize(
+          preferredSize: Size.fromHeight(1),
+          child: Divider(height: 1, color: Color(0xFFE7E7EB)),
+        ),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -102,15 +117,15 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFEF3C7),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFFDE68A)),
+                  color: const Color(0xFFFEF4E6),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFF8DDA8)),
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Icon(Icons.shield_outlined,
-                        color: Color(0xFFD97706), size: 24),
+                        color: Color(0xFFD98A24), size: 22),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
@@ -119,17 +134,18 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                           const Text(
                             "Aktivasi Akun Pertama Kali",
                             style: TextStyle(
-                              fontWeight: FontWeight.bold,
+                              fontWeight: FontWeight.w700,
                               fontSize: 14,
-                              color: Color(0xFF92400E),
+                              color: Color(0xFF171717),
                             ),
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            "Halo ${widget.student["name"] ?? "Mahasiswa"}. Demi keamanan data presensi Anda, silakan ubah password default awal dengan password pribadi.",
+                            "Halo ${widget.student["name"] ?? "Mahasiswa"}. Demi keamanan akun presensi Anda, silakan ubah password default awal dengan password pribadi.",
                             style: const TextStyle(
-                              fontSize: 12,
-                              color: Color(0xFFB45309),
+                              fontSize: 12.5,
+                              color: Color(0xFF777780),
+                              height: 1.4,
                             ),
                           ),
                         ],
@@ -141,14 +157,20 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
               const SizedBox(height: 24),
 
               if (_errorMessage != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 16),
+                Container(
+                  margin: const EdgeInsets.only(bottom: 16),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFDECEC),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFF5C2C2)),
+                  ),
                   child: Text(
                     _errorMessage!,
                     style: const TextStyle(
-                      color: Color(0xFFE11D48),
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
+                      color: Color(0xFFD43B3B),
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
@@ -157,20 +179,27 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                 "PASSWORD BARU (MIN. 6 KARAKTER)",
                 style: TextStyle(
                   fontSize: 11,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF475569),
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF777780),
+                  letterSpacing: 0.6,
                 ),
               ),
               const SizedBox(height: 8),
               TextField(
                 controller: _newPasswordController,
                 obscureText: true,
+                style: const TextStyle(color: Color(0xFF171717), fontSize: 14),
                 decoration: InputDecoration(
                   hintText: "Masukkan password baru",
                   filled: true,
                   fillColor: Colors.white,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: Color(0xFFE7E7EB)),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: Color(0xFF542080), width: 1.5),
                   ),
                 ),
               ),
@@ -180,37 +209,61 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                 "KONFIRMASI PASSWORD BARU",
                 style: TextStyle(
                   fontSize: 11,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF475569),
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF777780),
+                  letterSpacing: 0.6,
                 ),
               ),
               const SizedBox(height: 8),
               TextField(
                 controller: _confirmPasswordController,
                 obscureText: true,
+                style: const TextStyle(color: Color(0xFF171717), fontSize: 14),
                 decoration: InputDecoration(
                   hintText: "Ulangi password baru",
                   filled: true,
                   fillColor: Colors.white,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: Color(0xFFE7E7EB)),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: Color(0xFF542080), width: 1.5),
                   ),
                 ),
               ),
               const SizedBox(height: 24),
 
-              ElevatedButton(
-                onPressed: _isLoading ? null : _handleSubmit,
-                child: _isLoading
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
+              SizedBox(
+                height: 52,
+                child: ElevatedButton(
+                  onPressed: _isLoading ? null : _handleSubmit,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF542080),
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: _isLoading
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Text(
+                          "Simpan & Lanjutkan",
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
-                      )
-                    : const Text("Simpan & Lanjutkan"),
+                ),
               ),
             ],
           ),

@@ -182,7 +182,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFFAF9FD),
+      backgroundColor: const Color(0xFFF7F7F8),
       body: BatikPageBackground(
         isLight: true,
         child: SafeArea(
@@ -194,26 +194,19 @@ class _LoginScreenState extends State<LoginScreen> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Clean White Card matching Web Login Design
+                    // Swiss Minimalist Login Card
                     Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 22,
+                        horizontal: 24,
                         vertical: 28,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(24),
+                        color: const Color(0xFFFFFFFF),
+                        borderRadius: BorderRadius.circular(18),
                         border: Border.all(
-                          color: const Color(0xFFE2E8F0),
-                          width: 1.2,
+                          color: const Color(0xFFE7E7EB),
+                          width: 1,
                         ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(0xFF581C87).withValues(alpha: 0.08),
-                            blurRadius: 24,
-                            offset: const Offset(0, 8),
-                          ),
-                        ],
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -441,16 +434,15 @@ class _LoginScreenState extends State<LoginScreen> {
 
                           // Submit Button ("Masuk ke Akun")
                           SizedBox(
-                            height: 48,
+                            height: 50,
                             child: ElevatedButton(
                               onPressed: _isLoading ? null : _handleLogin,
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF581C87),
+                                backgroundColor: const Color(0xFF542080),
                                 foregroundColor: Colors.white,
-                                elevation: 3,
-                                shadowColor: const Color(0xFF581C87).withValues(alpha: 0.35),
+                                elevation: 0,
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
+                                  borderRadius: BorderRadius.circular(12),
                                 ),
                               ),
                               child: _isLoading

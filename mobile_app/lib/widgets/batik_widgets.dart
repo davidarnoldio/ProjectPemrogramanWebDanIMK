@@ -1,16 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:ug_attendance_mobile/theme/swiss_theme.dart';
 
-/// Clean Academic UI surface widgets for UG Attendance Mobile.
-/// Preserves existing widget names/signatures for full compatibility across screens.
+/// Swiss Minimalist surface helpers for UG Attendance Mobile.
+/// Preserves existing class names/constructors for full compatibility across screens.
 
-/// Subtle horizontal academic accent divider
+/// Thin Swiss editorial accent bar
 class BatikRibbonTrim extends StatelessWidget {
   final double height;
   final BorderRadius? borderRadius;
 
   const BatikRibbonTrim({
     super.key,
-    this.height = 3.0,
+    this.height = 2.0,
     this.borderRadius,
   });
 
@@ -21,13 +22,13 @@ class BatikRibbonTrim extends StatelessWidget {
       child: Container(
         width: double.infinity,
         height: height,
-        color: const Color(0xFF581C87),
+        color: SwissColors.primaryPurple,
       ),
     );
   }
 }
 
-/// Clean academic primary surface card
+/// Clean Swiss primary accent card
 class BatikCardContainer extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -46,22 +47,15 @@ class BatikCardContainer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final radius = borderRadius ?? BorderRadius.circular(18);
+    final radius = borderRadius ?? BorderRadius.circular(16);
     final baseColor = (gradientColors != null && gradientColors!.isNotEmpty)
         ? gradientColors!.first
-        : const Color(0xFF581C87);
+        : SwissColors.primaryPurple;
 
     return Container(
       decoration: BoxDecoration(
         color: baseColor,
         borderRadius: radius,
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.08),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
-          ),
-        ],
       ),
       child: ClipRRect(
         borderRadius: radius,
@@ -74,7 +68,7 @@ class BatikCardContainer extends StatelessWidget {
   }
 }
 
-/// Minimal academic badge
+/// Minimal editorial badge
 class BatikHeritageBadge extends StatelessWidget {
   final String label;
 
@@ -88,9 +82,9 @@ class BatikHeritageBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: const Color(0xFFF3E8FF),
+        color: SwissColors.purpleTint,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFE9D5FF)),
+        border: Border.all(color: SwissColors.purpleBorder),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -99,7 +93,7 @@ class BatikHeritageBadge extends StatelessWidget {
             width: 6,
             height: 6,
             decoration: const BoxDecoration(
-              color: Color(0xFF581C87),
+              color: SwissColors.primaryPurple,
               shape: BoxShape.circle,
             ),
           ),
@@ -109,8 +103,8 @@ class BatikHeritageBadge extends StatelessWidget {
             style: const TextStyle(
               fontSize: 10,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF581C87),
-              letterSpacing: 0.3,
+              color: SwissColors.primaryPurple,
+              letterSpacing: 0.4,
             ),
           ),
         ],
@@ -119,7 +113,7 @@ class BatikHeritageBadge extends StatelessWidget {
   }
 }
 
-/// Clean academic full-screen background (crisp alabaster in light mode, deep academic purple in dark mode)
+/// Clean Swiss Minimalist page canvas
 class BatikPageBackground extends StatelessWidget {
   final Widget child;
   final bool showAmbientOrbs;
@@ -139,7 +133,7 @@ class BatikPageBackground extends StatelessWidget {
     return Container(
       width: double.infinity,
       height: double.infinity,
-      color: isLight ? const Color(0xFFF8FAFC) : const Color(0xFF2E1065),
+      color: isLight ? SwissColors.background : SwissColors.primaryPurple,
       child: child,
     );
   }

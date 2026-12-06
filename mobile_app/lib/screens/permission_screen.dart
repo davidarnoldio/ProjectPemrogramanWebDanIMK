@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:ug_attendance_mobile/services/api_service.dart';
-import 'package:ug_attendance_mobile/widgets/batik_widgets.dart';
 
 class PermissionScreen extends StatefulWidget {
   final Map<String, dynamic> student;
@@ -287,90 +286,91 @@ class _PermissionScreenState extends State<PermissionScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF140224),
+      backgroundColor: const Color(0xFFF7F7F8),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF140224),
+        backgroundColor: const Color(0xFFFFFFFF),
+        foregroundColor: const Color(0xFF171717),
         elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.white),
+        iconTheme: const IconThemeData(color: Color(0xFF171717)),
         title: const Text(
           "Pengajuan Izin / Dispensasi",
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 17),
+          style: TextStyle(
+            color: Color(0xFF171717),
+            fontWeight: FontWeight.w700,
+            fontSize: 17,
+            letterSpacing: -0.2,
+          ),
         ),
         bottom: const PreferredSize(
-          preferredSize: Size.fromHeight(3),
-          child: BatikRibbonTrim(height: 3),
+          preferredSize: Size.fromHeight(1),
+          child: Divider(height: 1, color: Color(0xFFE7E7EB)),
         ),
       ),
-      body: BatikPageBackground(
+      body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Student summary card - Solid White
+              // Student summary card - Swiss Minimalist Surface
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.14),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
+                  color: const Color(0xFFFFFFFF),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFE7E7EB)),
                 ),
                 child: Row(
                   children: [
                     CircleAvatar(
-                      backgroundColor: const Color(0xFFFAF5FF),
-                      foregroundColor: const Color(0xFF581C87),
+                      backgroundColor: const Color(0xFFF5EFFA),
+                      foregroundColor: const Color(0xFF542080),
                       child: Text(
-                        (widget.student["name"] ?? "M").substring(0, 1),
-                        style: const TextStyle(fontWeight: FontWeight.bold),
+                        (widget.student["name"] ?? "M").toString().substring(0, 1).toUpperCase(),
+                        style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ),
                     const SizedBox(width: 14),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          widget.student["name"] ?? "Mahasiswa",
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 14,
-                            color: Color(0xFF0F172A),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            widget.student["name"] ?? "Mahasiswa",
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 14.5,
+                              color: Color(0xFF171717),
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          "NIM: ${widget.student["nim"]} • Kelas ${widget.student["class_group"]}",
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w500,
-                            color: Color(0xFF64748B),
+                          const SizedBox(height: 2),
+                          Text(
+                            "NIM ${widget.student["nim"] ?? "-"} • Kelas ${widget.student["class_group"] ?? "-"}",
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                              color: Color(0xFF777780),
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 22),
 
-              // Select Type
+              // Select Type (High Contrast Swiss Label)
               const Text(
                 "TIPE DISPENSASI",
                 style: TextStyle(
                   fontSize: 11,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFFFDE047),
-                  letterSpacing: 0.5,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF777780),
+                  letterSpacing: 0.7,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               Row(
                 children: [
                   Expanded(
@@ -380,45 +380,38 @@ class _PermissionScreenState extends State<PermissionScreen> {
                           _selectedType = "IZIN";
                         });
                       },
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(12),
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 16),
                         decoration: BoxDecoration(
                           color: _selectedType == "IZIN"
-                              ? const Color(0xFFFDE047)
-                              : Colors.white,
-                          borderRadius: BorderRadius.circular(16),
+                              ? const Color(0xFF542080)
+                              : const Color(0xFFFFFFFF),
+                          borderRadius: BorderRadius.circular(12),
                           border: Border.all(
                             color: _selectedType == "IZIN"
-                                ? const Color(0xFFFDE047)
-                                : const Color(0xFFE2E8F0),
-                            width: 1.5,
+                                ? const Color(0xFF542080)
+                                : const Color(0xFFE7E7EB),
+                            width: 1.2,
                           ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.12),
-                              blurRadius: 8,
-                              offset: const Offset(0, 3),
-                            ),
-                          ],
                         ),
                         child: Column(
                           children: [
                             Icon(
                               Icons.assignment_outlined,
                               color: _selectedType == "IZIN"
-                                  ? const Color(0xFF140224)
-                                  : const Color(0xFF581C87),
+                                  ? Colors.white
+                                  : const Color(0xFF542080),
                             ),
                             const SizedBox(height: 6),
                             Text(
                               "IZIN KEPERLUAN",
                               style: TextStyle(
                                 fontSize: 11,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                                 color: _selectedType == "IZIN"
-                                    ? const Color(0xFF140224)
-                                    : const Color(0xFF0F172A),
+                                    ? Colors.white
+                                    : const Color(0xFF171717),
                               ),
                             ),
                           ],
@@ -434,45 +427,38 @@ class _PermissionScreenState extends State<PermissionScreen> {
                           _selectedType = "SAKIT";
                         });
                       },
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(12),
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 16),
                         decoration: BoxDecoration(
                           color: _selectedType == "SAKIT"
-                              ? const Color(0xFF38BDF8)
-                              : Colors.white,
-                          borderRadius: BorderRadius.circular(16),
+                              ? const Color(0xFFD98A24)
+                              : const Color(0xFFFFFFFF),
+                          borderRadius: BorderRadius.circular(12),
                           border: Border.all(
                             color: _selectedType == "SAKIT"
-                                ? const Color(0xFF38BDF8)
-                                : const Color(0xFFE2E8F0),
-                            width: 1.5,
+                                ? const Color(0xFFD98A24)
+                                : const Color(0xFFE7E7EB),
+                            width: 1.2,
                           ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.12),
-                              blurRadius: 8,
-                              offset: const Offset(0, 3),
-                            ),
-                          ],
                         ),
                         child: Column(
                           children: [
                             Icon(
                               Icons.medical_services_outlined,
                               color: _selectedType == "SAKIT"
-                                  ? const Color(0xFF0F172A)
-                                  : const Color(0xFF0284C7),
+                                  ? Colors.white
+                                  : const Color(0xFFD98A24),
                             ),
                             const SizedBox(height: 6),
                             Text(
                               "SURAT SAKIT",
                               style: TextStyle(
                                 fontSize: 11,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                                 color: _selectedType == "SAKIT"
-                                    ? const Color(0xFF0F172A)
-                                    : const Color(0xFF0F172A),
+                                    ? Colors.white
+                                    : const Color(0xFF171717),
                               ),
                             ),
                           ],
@@ -482,55 +468,55 @@ class _PermissionScreenState extends State<PermissionScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 22),
 
               // Reason
               const Text(
                 "ALASAN / KETERANGAN",
                 style: TextStyle(
                   fontSize: 11,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFFFDE047),
-                  letterSpacing: 0.5,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF777780),
+                  letterSpacing: 0.7,
                 ),
               ),
               const SizedBox(height: 8),
               TextField(
                 controller: _reasonController,
                 maxLines: 4,
-                style: const TextStyle(color: Color(0xFF0F172A), fontSize: 14),
+                style: const TextStyle(color: Color(0xFF171717), fontSize: 14),
                 decoration: InputDecoration(
                   hintText: "Jelaskan alasan ketidakhadiran Anda secara terperinci...",
-                  hintStyle: const TextStyle(color: Color(0xFF94A3B8)),
+                  hintStyle: const TextStyle(color: Color(0xFF777780)),
                   filled: true,
                   fillColor: Colors.white,
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: Color(0xFFE7E7EB)),
                   ),
                   enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: Color(0xFFE7E7EB)),
                   ),
                   focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: const BorderSide(color: Color(0xFF581C87), width: 1.5),
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: Color(0xFF542080), width: 1.5),
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 18),
 
               // Attachment Section
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   const Text(
-                    "LAMPIRAN SURAT / BUKTI RESMI",
+                    "LAMPIRAN SURAT / BUKTI",
                     style: TextStyle(
                       fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFFFDE047),
-                      letterSpacing: 0.5,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF777780),
+                      letterSpacing: 0.7,
                     ),
                   ),
                   TextButton.icon(
@@ -540,67 +526,55 @@ class _PermissionScreenState extends State<PermissionScreen> {
                       });
                     },
                     icon: Icon(
-                      _showCustomUrl ? Icons.visibility_off : Icons.link,
+                      _showCustomUrl ? Icons.visibility_off_outlined : Icons.link_rounded,
                       size: 14,
-                      color: const Color(0xFFCBD5E1),
+                      color: const Color(0xFF542080),
                     ),
                     label: Text(
                       _showCustomUrl ? "Sembunyikan URL" : "Edit URL Manual",
                       style: const TextStyle(
-                        fontSize: 11,
-                        color: Color(0xFFCBD5E1),
+                        fontSize: 11.5,
+                        color: Color(0xFF542080),
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
 
-              // Solid White Interactive Document Attachment Card
+              // Swiss Minimalist Attachment Card
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.14),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFE7E7EB)),
                 ),
                 child: Column(
                   children: [
                     Row(
                       children: [
                         Container(
-                          width: 48,
-                          height: 48,
+                          width: 44,
+                          height: 44,
                           decoration: BoxDecoration(
                             color: _selectedType == "SAKIT"
-                                ? const Color(0xFFEFF6FF)
-                                : const Color(0xFFFAF5FF),
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(
-                              color: _selectedType == "SAKIT"
-                                  ? const Color(0xFFBFDBFE)
-                                  : const Color(0xFFE9D5FF),
-                            ),
+                                ? const Color(0xFFFEF4E6)
+                                : const Color(0xFFF5EFFA),
+                            borderRadius: BorderRadius.circular(10),
                           ),
                           child: Icon(
                             _selectedType == "SAKIT"
-                                ? Icons.medical_services_rounded
-                                : Icons.file_present_rounded,
+                                ? Icons.medical_services_outlined
+                                : Icons.file_present_outlined,
                             color: _selectedType == "SAKIT"
-                                ? const Color(0xFF2563EB)
-                                : const Color(0xFF7E22CE),
-                            size: 26,
+                                ? const Color(0xFFD98A24)
+                                : const Color(0xFF542080),
+                            size: 22,
                           ),
                         ),
-                        const SizedBox(width: 14),
+                        const SizedBox(width: 12),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -610,38 +584,18 @@ class _PermissionScreenState extends State<PermissionScreen> {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
-                                  fontWeight: FontWeight.w800,
+                                  fontWeight: FontWeight.w700,
                                   fontSize: 13,
-                                  color: Color(0xFF0F172A),
+                                  color: Color(0xFF171717),
                                 ),
                               ),
                               const SizedBox(height: 3),
-                              Row(
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFDCFCE7),
-                                      borderRadius: BorderRadius.circular(6),
-                                    ),
-                                    child: const Text(
-                                      "Siap Unggah",
-                                      style: TextStyle(
-                                        fontSize: 9,
-                                        fontWeight: FontWeight.w800,
-                                        color: Color(0xFF15803D),
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    _attachedFileSize,
-                                    style: const TextStyle(
-                                      fontSize: 11,
-                                      color: Color(0xFF64748B),
-                                    ),
-                                  ),
-                                ],
+                              Text(
+                                _attachedFileSize,
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  color: Color(0xFF777780),
+                                ),
                               ),
                             ],
                           ),
@@ -655,14 +609,14 @@ class _PermissionScreenState extends State<PermissionScreen> {
                         onPressed: _showAttachmentPicker,
                         icon: const Icon(Icons.attach_file_rounded, size: 16),
                         label: const Text(
-                          "Pilih / Ganti Berkas Surat",
-                          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+                          "Pilih / Unggah Berkas Surat",
+                          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5),
                         ),
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: const Color(0xFF581C87),
-                          side: const BorderSide(color: Color(0xFF7E22CE), width: 1.2),
+                          foregroundColor: const Color(0xFF542080),
+                          side: const BorderSide(color: Color(0xFF542080), width: 1.2),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(10),
                           ),
                           padding: const EdgeInsets.symmetric(vertical: 12),
                         ),
@@ -676,41 +630,37 @@ class _PermissionScreenState extends State<PermissionScreen> {
                 const SizedBox(height: 12),
                 TextField(
                   controller: _attachmentController,
-                  style: const TextStyle(color: Color(0xFF0F172A), fontSize: 13),
+                  style: const TextStyle(color: Color(0xFF171717), fontSize: 13),
                   decoration: InputDecoration(
-                    prefixIcon: const Icon(Icons.link, color: Color(0xFF581C87)),
+                    prefixIcon: const Icon(Icons.link, color: Color(0xFF542080)),
                     hintText: "https://...",
-                    hintStyle: const TextStyle(color: Color(0xFF94A3B8)),
+                    hintStyle: const TextStyle(color: Color(0xFF777780)),
                     filled: true,
                     fillColor: Colors.white,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                    ),
                     enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: Color(0xFFE7E7EB)),
                     ),
                     focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: const BorderSide(color: Color(0xFF581C87), width: 1.5),
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: Color(0xFF542080), width: 1.5),
                     ),
                   ),
                 ),
               ],
               const SizedBox(height: 28),
 
-              // Submit Button - Solid White
+              // Submit Button - Swiss Primary Purple
               SizedBox(
                 height: 52,
                 child: ElevatedButton(
                   onPressed: _isLoading ? null : _handleSubmit,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: const Color(0xFF581C87),
-                    elevation: 4,
+                    backgroundColor: const Color(0xFF542080),
+                    foregroundColor: Colors.white,
+                    elevation: 0,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(26),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                   ),
                   child: _isLoading
@@ -719,15 +669,15 @@ class _PermissionScreenState extends State<PermissionScreen> {
                           height: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF581C87)),
+                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                           ),
                         )
                       : const Text(
                           "Kirim Pengajuan ke Dosen",
                           style: TextStyle(
                             fontSize: 15,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF581C87),
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
                           ),
                         ),
                 ),

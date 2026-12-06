@@ -180,20 +180,13 @@ class HomeTab extends StatelessWidget {
 
                   const SizedBox(height: 18),
 
-                  // 2. Clean Academic Greeting Card
+                  // 2. Clean Swiss Minimalist Greeting Card
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF581C87),
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFF581C87).withValues(alpha: 0.16),
-                          blurRadius: 14,
-                          offset: const Offset(0, 5),
-                        ),
-                      ],
+                      color: const Color(0xFF542080),
+                      borderRadius: BorderRadius.circular(16),
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -566,60 +559,56 @@ class HomeTab extends StatelessWidget {
                       );
                     }),
                   ] else ...[
-                    // Default mockup course schedule: Pemrograman Web (08.00 - 10.00 WIB)
-                    _buildCourseCard(
-                      icon: Icons.code_rounded,
-                      title: 'Pemrograman Web',
-                      time: '08.00 - 10.00 WIB',
-                      room: 'Kelas 2KA01 • Lab E301',
-                      badgeText: 'Hadir',
-                      isHadir: true,
-                    ),
-                    const SizedBox(height: 10),
-                    _buildCourseCard(
-                      icon: Icons.storage_rounded,
-                      title: 'Sistem Basis Data Lanjut',
-                      time: '10.00 - 11.40 WIB',
-                      room: 'Kelas 2KA01 • Lab E302',
-                      badgeText: 'Menunggu',
-                      isHadir: false,
-                    ),
-                    const SizedBox(height: 10),
-                    _buildCourseCard(
-                      icon: Icons.developer_mode_rounded,
-                      title: 'Analisis & Perancangan SI',
-                      time: '13.00 - 14.40 WIB',
-                      room: 'Kelas 2KA01 • Ruang 2.3',
-                      badgeText: 'Belum',
-                      isHadir: false,
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFFFFF),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: const Color(0xFFE7E7EB)),
+                      ),
+                      child: const Column(
+                        children: [
+                          Icon(
+                            Icons.event_note_outlined,
+                            size: 32,
+                            color: Color(0xFF777780),
+                          ),
+                          SizedBox(height: 8),
+                          Text(
+                            'Belum Ada Jadwal Kuliah',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF171717),
+                            ),
+                          ),
+                          SizedBox(height: 4),
+                          Text(
+                            'Jadwal perkuliahan Anda akan tampil di sini setelah diunggah oleh Admin/Dosen.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Color(0xFF777780),
+                              height: 1.4,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
 
                   const SizedBox(height: 22),
 
-                  // 6. Quick Dynamic 5s QR Presensi Action Banner
+                  // 6. Quick Dynamic 5s QR Presensi Action Banner (Swiss Flat Primary)
                   GestureDetector(
                     onTap: onOpenScanner,
                     child: Container(
                       width: double.infinity,
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [
-                            Color(0xFF581C87),
-                            Color(0xFF7E22CE),
-                          ],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        borderRadius: BorderRadius.circular(20),
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(0xFF7E22CE).withValues(alpha: 0.28),
-                            blurRadius: 14,
-                            offset: const Offset(0, 6),
-                          ),
-                        ],
+                        color: const Color(0xFF542080),
+                        borderRadius: BorderRadius.circular(16),
                       ),
                       child: Row(
                         children: [
@@ -628,12 +617,12 @@ class HomeTab extends StatelessWidget {
                             height: 44,
                             decoration: BoxDecoration(
                               color: Colors.white,
-                              borderRadius: BorderRadius.circular(14),
+                              borderRadius: BorderRadius.circular(12),
                             ),
                             child: const Icon(
                               Icons.qr_code_scanner_rounded,
-                              color: Color(0xFF581C87),
-                              size: 26,
+                              color: Color(0xFF542080),
+                              size: 24,
                             ),
                           ),
                           const SizedBox(width: 14),
@@ -645,7 +634,7 @@ class HomeTab extends StatelessWidget {
                                   'Presensi QR Dinamis (5 Detik)',
                                   style: TextStyle(
                                     fontSize: 14,
-                                    fontWeight: FontWeight.w900,
+                                    fontWeight: FontWeight.w700,
                                     color: Colors.white,
                                     letterSpacing: -0.2,
                                   ),
@@ -664,28 +653,28 @@ class HomeTab extends StatelessWidget {
                           ),
                           Container(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 6,
+                              horizontal: 12,
+                              vertical: 7,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFDE047),
-                              borderRadius: BorderRadius.circular(12),
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(10),
                             ),
                             child: const Row(
                               children: [
                                 Text(
                                   'Scan',
                                   style: TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w900,
-                                    color: Color(0xFF581C87),
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFF542080),
                                   ),
                                 ),
                                 SizedBox(width: 2),
                                 Icon(
                                   Icons.arrow_forward_rounded,
                                   size: 14,
-                                  color: Color(0xFF581C87),
+                                  color: Color(0xFF542080),
                                 ),
                               ],
                             ),

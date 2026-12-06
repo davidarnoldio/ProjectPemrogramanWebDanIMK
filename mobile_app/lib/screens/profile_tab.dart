@@ -238,21 +238,14 @@ class ProfileTab extends StatelessWidget {
 
                 const SizedBox(height: 24),
 
-                // Institutional Gunadarma Footer Badge - Solid White
+                // Institutional Gunadarma Footer Badge - Swiss Surface
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
                   decoration: BoxDecoration(
                     color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.12),
-                        blurRadius: 8,
-                        offset: const Offset(0, 3),
-                      ),
-                    ],
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: const Color(0xFFE7E7EB)),
                   ),
                   child: const Row(
                     children: [
