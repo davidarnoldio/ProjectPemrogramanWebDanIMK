@@ -149,6 +149,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 student: student,
                 nim: nim,
               ),
+              type: SwissTransitionType.editorialSlide,
             ),
           );
         } else {
@@ -157,6 +158,7 @@ class _LoginScreenState extends State<LoginScreen> {
             context,
             AestheticPageRoute(
               page: HomeScreen(student: student),
+              type: SwissTransitionType.revealFadeScale,
             ),
           );
         }
@@ -211,35 +213,31 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          // Gunadarma Brand Circular Logo at Top
+                          // Gunadarma Brand Circular Logo at Top (Hero transition from Splash)
                           Center(
-                            child: Container(
-                              width: 58,
-                              height: 58,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: Colors.white,
-                                border: Border.all(
-                                  color: const Color(0xFF7E22CE).withValues(alpha: 0.25),
-                                  width: 2,
-                                ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: const Color(0xFF581C87).withValues(alpha: 0.14),
-                                    blurRadius: 12,
-                                    offset: const Offset(0, 4),
+                            child: Hero(
+                              tag: 'ug_brand_logo',
+                              child: Container(
+                                width: 58,
+                                height: 58,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: Colors.white,
+                                  border: Border.all(
+                                    color: const Color(0xFFE7E7EB),
+                                    width: 1.5,
                                   ),
-                                ],
-                              ),
-                              child: ClipOval(
-                                child: Image.asset(
-                                  'assets/images/logogundar.png',
-                                  fit: BoxFit.contain,
-                                  errorBuilder: (context, error, stackTrace) =>
-                                      const Icon(
-                                    Icons.school_rounded,
-                                    size: 30,
-                                    color: Color(0xFF581C87),
+                                ),
+                                child: ClipOval(
+                                  child: Image.asset(
+                                    'assets/images/logogundar.png',
+                                    fit: BoxFit.contain,
+                                    errorBuilder: (context, error, stackTrace) =>
+                                        const Icon(
+                                      Icons.school_rounded,
+                                      size: 30,
+                                      color: Color(0xFF542080),
+                                    ),
                                   ),
                                 ),
                               ),

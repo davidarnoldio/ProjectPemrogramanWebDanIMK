@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:ug_attendance_mobile/screens/home_tab.dart';
 import 'package:ug_attendance_mobile/screens/schedule_tab.dart';
 import 'package:ug_attendance_mobile/screens/history_tab.dart';
@@ -20,6 +21,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _currentIndex = 0;
+  late final PageController _pageController;
   Map<String, dynamic>? _dashboardData;
   late Map<String, dynamic> _currentStudent;
   Timer? _syncTimer;
@@ -27,6 +29,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    _pageController = PageController(initialPage: 0);
     _currentStudent = Map<String, dynamic>.from(widget.student);
     _loadDashboard();
     // Auto-sync every 3 seconds to keep mobile and web synchronized in real-time
@@ -40,7 +43,23 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void dispose() {
     _syncTimer?.cancel();
+    _pageController.dispose();
     super.dispose();
+  }
+
+  void _selectTab(int index) {
+    if (_currentIndex == index) return;
+    HapticFeedback.selectionClick();
+    setState(() {
+      _currentIndex = index;
+    });
+    if (_pageController.hasClients) {
+      _pageController.animateToPage(
+        index,
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOutCubic,
+      );
+    }
   }
 
   Future<void> _loadDashboard() async {
@@ -78,9 +97,11 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _openScanner() {
+    HapticFeedback.lightImpact();
     Navigator.push(
       context,
       AestheticPageRoute(
+        type: SwissTransitionType.modalSlideUp,
         page: QRScannerScreen(
           student: _currentStudent,
           onScanSuccess: () {
@@ -93,9 +114,11 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _openSchedulePage() {
+    HapticFeedback.selectionClick();
     Navigator.push(
       context,
       AestheticPageRoute(
+        type: SwissTransitionType.editorialSlide,
         page: Scaffold(
           backgroundColor: const Color(0xFFF7F7F8),
           appBar: AppBar(
@@ -140,11 +163,7 @@ class _HomeScreenState extends State<HomeScreen> {
         onRefresh: _loadDashboard,
         onOpenScanner: _openScanner,
         onNavigateToSchedule: _openSchedulePage,
-        onNavigateToHistory: () {
-          setState(() {
-            _currentIndex = 1;
-          });
-        },
+        onNavigateToHistory: () => _selectTab(1),
       ),
       HistoryTab(
         student: _currentStudent,
@@ -155,62 +174,66 @@ class _HomeScreenState extends State<HomeScreen> {
       ProfileTab(
         student: _currentStudent,
         onNavigateToSchedule: _openSchedulePage,
-        onNavigateToHistory: () {
-          setState(() {
-            _currentIndex = 1;
-          });
-        },
+        onNavigateToHistory: () => _selectTab(1),
       ),
     ];
+
+    final Alignment indicatorAlignment = _currentIndex == 0
+        ? Alignment.centerLeft
+        : _currentIndex == 1
+            ? Alignment.center
+            : Alignment.centerRight;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF7F7F8),
       body: BatikPageBackground(
         isLight: true,
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 220),
-          switchInCurve: Curves.easeOutCubic,
-          switchOutCurve: Curves.easeInCubic,
-          child: KeyedSubtree(
-            key: ValueKey<int>(_currentIndex),
-            child: pages[_currentIndex],
-          ),
+        child: PageView(
+          controller: _pageController,
+          physics: const BouncingScrollPhysics(),
+          onPageChanged: (index) {
+            if (_currentIndex != index) {
+              HapticFeedback.selectionClick();
+              setState(() {
+                _currentIndex = index;
+              });
+            }
+          },
+          children: pages,
         ),
       ),
 
-      // Swiss Minimalist QR Scanner Action Button
-      floatingActionButton: Container(
-        width: 56,
-        height: 56,
-        decoration: BoxDecoration(
-          color: const Color(0xFF542080),
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF542080).withValues(alpha: 0.22),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: _openScanner,
+      // Swiss Minimalist QR Scanner Action Button with tactile press
+      floatingActionButton: SwissPressable(
+        onTap: _openScanner,
+        pressedScale: 0.93,
+        enableHaptic: false,
+        child: Container(
+          width: 56,
+          height: 56,
+          decoration: BoxDecoration(
+            color: const Color(0xFF542080),
             borderRadius: BorderRadius.circular(16),
-            child: const Center(
-              child: Icon(
-                Icons.qr_code_scanner_rounded,
-                color: Colors.white,
-                size: 24,
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF542080).withValues(alpha: 0.22),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
               ),
+            ],
+          ),
+          child: const Center(
+            child: Icon(
+              Icons.qr_code_scanner_rounded,
+              color: Colors.white,
+              size: 24,
             ),
           ),
         ),
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
 
-      // Clean 3-Tab Bottom Navigation Bar
+      // Clean 3-Tab Bottom Navigation Bar with Sliding Top Indicator
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(
           color: Color(0xFFFFFFFF),
@@ -225,31 +248,51 @@ class _HomeScreenState extends State<HomeScreen> {
           top: false,
           child: SizedBox(
             height: 64,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
+            child: Stack(
               children: [
-                // 1. Beranda
-                _buildNavItem(
-                  index: 0,
-                  icon: Icons.home_rounded,
-                  label: 'Beranda',
-                  isSelected: _currentIndex == 0,
+                AnimatedAlign(
+                  alignment: indicatorAlignment,
+                  duration: const Duration(milliseconds: 240),
+                  curve: Curves.easeOutCubic,
+                  child: FractionallySizedBox(
+                    widthFactor: 1 / 3,
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      child: Container(
+                        width: 28,
+                        height: 3,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFF542080),
+                          borderRadius: BorderRadius.vertical(
+                            bottom: Radius.circular(3),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
-
-                // 2. Riwayat
-                _buildNavItem(
-                  index: 1,
-                  icon: Icons.history_rounded,
-                  label: 'Riwayat',
-                  isSelected: _currentIndex == 1,
-                ),
-
-                // 3. Profil
-                _buildNavItem(
-                  index: 2,
-                  icon: Icons.person_rounded,
-                  label: 'Profil',
-                  isSelected: _currentIndex == 2,
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  children: [
+                    _buildNavItem(
+                      index: 0,
+                      icon: Icons.home_rounded,
+                      label: 'Beranda',
+                      isSelected: _currentIndex == 0,
+                    ),
+                    _buildNavItem(
+                      index: 1,
+                      icon: Icons.history_rounded,
+                      label: 'Riwayat',
+                      isSelected: _currentIndex == 1,
+                    ),
+                    _buildNavItem(
+                      index: 2,
+                      icon: Icons.person_rounded,
+                      label: 'Profil',
+                      isSelected: _currentIndex == 2,
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -270,18 +313,19 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Expanded(
       child: InkWell(
-        onTap: () {
-          setState(() {
-            _currentIndex = index;
-          });
-        },
+        onTap: () => _selectTab(index),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              icon,
-              size: 22,
-              color: isSelected ? activeColor : inactiveColor,
+            AnimatedScale(
+              scale: isSelected ? 1.08 : 1.0,
+              duration: const Duration(milliseconds: 180),
+              curve: Curves.easeOutCubic,
+              child: Icon(
+                icon,
+                size: 22,
+                color: isSelected ? activeColor : inactiveColor,
+              ),
             ),
             const SizedBox(height: 3),
             Text(
@@ -290,18 +334,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 fontSize: 11,
                 fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
                 color: isSelected ? activeColor : inactiveColor,
-              ),
-            ),
-            const SizedBox(height: 3),
-            // Active underline indicator
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              curve: Curves.easeOutCubic,
-              width: isSelected ? 18 : 0,
-              height: 2.5,
-              decoration: BoxDecoration(
-                color: isSelected ? activeColor : Colors.transparent,
-                borderRadius: BorderRadius.circular(2),
               ),
             ),
           ],

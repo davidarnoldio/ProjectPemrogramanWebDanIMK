@@ -97,33 +97,29 @@ class HomeTab extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          Container(
-                            width: 38,
-                            height: 38,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: Colors.white,
-                              boxShadow: [
-                                BoxShadow(
-                                  color: const Color(0xFF581C87).withValues(alpha: 0.12),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 3),
+                          Hero(
+                            tag: 'ug_brand_logo',
+                            child: Container(
+                              width: 38,
+                              height: 38,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: Colors.white,
+                                border: Border.all(
+                                  color: const Color(0xFFE7E7EB),
+                                  width: 1.5,
                                 ),
-                              ],
-                              border: Border.all(
-                                color: const Color(0xFF7E22CE).withValues(alpha: 0.2),
-                                width: 1.5,
                               ),
-                            ),
-                            child: ClipOval(
-                              child: Image.asset(
-                                'assets/images/logogundar.png',
-                                fit: BoxFit.contain,
-                                errorBuilder: (context, error, stackTrace) =>
-                                    const Icon(
-                                  Icons.school_rounded,
-                                  size: 20,
-                                  color: Color(0xFF581C87),
+                              child: ClipOval(
+                                child: Image.asset(
+                                  'assets/images/logogundar.png',
+                                  fit: BoxFit.contain,
+                                  errorBuilder: (context, error, stackTrace) =>
+                                      const Icon(
+                                    Icons.school_rounded,
+                                    size: 20,
+                                    color: Color(0xFF542080),
+                                  ),
                                 ),
                               ),
                             ),
@@ -240,7 +236,7 @@ class HomeTab extends StatelessWidget {
 
                   // Live Active Attendance Alert Banner (Clean Harmonious Academic Style)
                   if (unattemptedActiveSession != null) ...[
-                    GestureDetector(
+                    SwissPressable(
                       onTap: onOpenScanner,
                       child: Container(
                         width: double.infinity,
@@ -601,7 +597,7 @@ class HomeTab extends StatelessWidget {
                   const SizedBox(height: 22),
 
                   // 6. Quick Dynamic 5s QR Presensi Action Banner (Swiss Flat Primary)
-                  GestureDetector(
+                  SwissPressable(
                     onTap: onOpenScanner,
                     child: Container(
                       width: double.infinity,
@@ -716,6 +712,7 @@ class HomeTab extends StatelessWidget {
                             Navigator.push(
                               context,
                               AestheticPageRoute(
+                                type: SwissTransitionType.editorialSlide,
                                 page: PermissionScreen(student: student),
                               ),
                             );
@@ -835,21 +832,15 @@ class HomeTab extends StatelessWidget {
     required String subtitle,
     required VoidCallback onTap,
   }) {
-    return GestureDetector(
+    return SwissPressable(
       onTap: onTap,
+      pressedScale: 0.96,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.03),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFFE7E7EB)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

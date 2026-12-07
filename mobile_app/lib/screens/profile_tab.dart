@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ug_attendance_mobile/screens/login_screen.dart';
 import 'package:ug_attendance_mobile/screens/permission_screen.dart';
+import 'package:ug_attendance_mobile/services/api_service.dart';
 import 'package:ug_attendance_mobile/widgets/ug_logo.dart';
 import 'package:ug_attendance_mobile/widgets/batik_widgets.dart';
 import 'package:ug_attendance_mobile/widgets/aesthetic_page.dart';
@@ -200,6 +202,7 @@ class ProfileTab extends StatelessWidget {
                           Navigator.push(
                             context,
                             AestheticPageRoute(
+                              type: SwissTransitionType.editorialSlide,
                               page: PermissionScreen(student: student),
                             ),
                           );
@@ -292,7 +295,10 @@ class ProfileTab extends StatelessWidget {
     bool showChevron = true,
   }) {
     return InkWell(
-      onTap: onTap,
+      onTap: () {
+        HapticFeedback.selectionClick();
+        onTap();
+      },
       borderRadius: BorderRadius.circular(16),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -455,14 +461,20 @@ class ProfileTab extends StatelessWidget {
           ),
           ElevatedButton(
             onPressed: () async {
+              HapticFeedback.lightImpact();
+              ApiService.authToken = null;
               final prefs = await SharedPreferences.getInstance();
               await prefs.remove("student_session");
+              await prefs.remove("auth_token");
 
               if (context.mounted) {
                 Navigator.pop(context);
                 Navigator.pushAndRemoveUntil(
                   context,
-                  AestheticPageRoute(page: const LoginScreen()),
+                  AestheticPageRoute(
+                    type: SwissTransitionType.revealFadeScale,
+                    page: const LoginScreen(),
+                  ),
                   (route) => false,
                 );
               }

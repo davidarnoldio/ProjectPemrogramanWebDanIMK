@@ -5,6 +5,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ug_attendance_mobile/services/api_service.dart';
 import 'package:ug_attendance_mobile/screens/attendance_success_screen.dart';
+import 'package:ug_attendance_mobile/widgets/aesthetic_page.dart';
 import 'package:ug_attendance_mobile/widgets/batik_widgets.dart';
 import 'package:lottie/lottie.dart';
 
@@ -139,8 +140,9 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
 
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(
-            builder: (context) => AttendanceSuccessScreen(
+          AestheticPageRoute(
+            type: SwissTransitionType.revealFadeScale,
+            page: AttendanceSuccessScreen(
               student: widget.student,
               courseName: courseName,
               timeFormatted: "Tercatat Real-Time - Sukses",

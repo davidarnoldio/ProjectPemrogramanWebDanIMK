@@ -63,7 +63,10 @@ class _SplashScreenState extends State<SplashScreen>
         if (mounted) {
           Navigator.pushReplacement(
             context,
-            AestheticPageRoute(page: HomeScreen(student: student)),
+            AestheticPageRoute(
+              page: HomeScreen(student: student),
+              type: SwissTransitionType.revealFadeScale,
+            ),
           );
           return;
         }
@@ -75,7 +78,10 @@ class _SplashScreenState extends State<SplashScreen>
     if (mounted) {
       Navigator.pushReplacement(
         context,
-        AestheticPageRoute(page: const LoginScreen()),
+        AestheticPageRoute(
+          page: const LoginScreen(),
+          type: SwissTransitionType.revealFadeScale,
+        ),
       );
     }
   }
@@ -110,26 +116,29 @@ class _SplashScreenState extends State<SplashScreen>
                             scale: _scaleAnimation.value,
                             child: Opacity(
                               opacity: _fadeAnimation.value,
-                              child: Container(
-                                width: 96,
-                                height: 96,
-                                padding: const EdgeInsets.all(14),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFFFFFFF),
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: const Color(0xFFE7E7EB),
-                                    width: 1.5,
+                              child: Hero(
+                                tag: 'ug_brand_logo',
+                                child: Container(
+                                  width: 96,
+                                  height: 96,
+                                  padding: const EdgeInsets.all(14),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFFFFFFF),
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: const Color(0xFFE7E7EB),
+                                      width: 1.5,
+                                    ),
                                   ),
-                                ),
-                                child: Image.asset(
-                                  'assets/images/logogundar.png',
-                                  fit: BoxFit.contain,
-                                  errorBuilder: (context, error, stackTrace) =>
-                                      const Icon(
-                                    Icons.school_rounded,
-                                    size: 40,
-                                    color: Color(0xFF542080),
+                                  child: Image.asset(
+                                    'assets/images/logogundar.png',
+                                    fit: BoxFit.contain,
+                                    errorBuilder: (context, error, stackTrace) =>
+                                        const Icon(
+                                      Icons.school_rounded,
+                                      size: 40,
+                                      color: Color(0xFF542080),
+                                    ),
                                   ),
                                 ),
                               ),

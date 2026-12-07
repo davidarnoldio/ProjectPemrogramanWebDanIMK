@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:ug_attendance_mobile/services/api_service.dart';
 import 'package:ug_attendance_mobile/screens/home_screen.dart';
+import 'package:ug_attendance_mobile/widgets/aesthetic_page.dart';
 
 class ChangePasswordScreen extends StatefulWidget {
   final Map<String, dynamic> student;
@@ -65,8 +66,9 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
         );
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(
-            builder: (context) => HomeScreen(student: widget.student),
+          AestheticPageRoute(
+            type: SwissTransitionType.revealFadeScale,
+            page: HomeScreen(student: widget.student),
           ),
         );
       } else {
