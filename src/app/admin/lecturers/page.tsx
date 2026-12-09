@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import {
   UserCheck,
   Plus,
@@ -229,24 +228,21 @@ export default function AdminLecturersPage() {
         </div>
 
         {/* Search */}
-        <ScrollReveal direction="up" delay={0.05}>
-          <div className="my-6">
-            <div className="relative max-w-md">
-              <Search className="w-4 h-4 absolute left-3.5 top-3.5 text-slate-400" />
-              <input
-                type="text"
-                placeholder="Cari nama, NIDN, program studi, atau email dosen..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-purple-700 shadow-sm"
-              />
-            </div>
+        <div className="my-6">
+          <div className="relative max-w-md">
+            <Search className="w-4 h-4 absolute left-3.5 top-3.5 text-slate-400" />
+            <input
+              type="text"
+              placeholder="Cari nama, NIDN, program studi, atau email dosen..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-purple-700 shadow-sm"
+            />
           </div>
-        </ScrollReveal>
+        </div>
 
         {/* Table */}
-        <ScrollReveal direction="up" delay={0.1}>
-          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm text-slate-600">
               <thead className="bg-slate-50/80 text-xs uppercase font-bold text-slate-500 tracking-wider border-b border-slate-200">
@@ -260,7 +256,13 @@ export default function AdminLecturersPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {filtered.length === 0 ? (
+                {loading ? (
+                  <tr>
+                    <td colSpan={6} className="text-center py-12 text-slate-400 text-sm">
+                      Memuat data dosen...
+                    </td>
+                  </tr>
+                ) : filtered.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="text-center py-12 text-slate-400 text-sm">
                       Tidak ada data dosen yang sesuai.
@@ -323,7 +325,6 @@ export default function AdminLecturersPage() {
             </table>
           </div>
         </div>
-        </ScrollReveal>
 
         {/* Modal Tambah / Edit Dosen */}
         {isModalOpen && (

@@ -20,7 +20,6 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { formatIndonesianDateTime } from "@/lib/utils";
-import { ScrollReveal } from "@/components/ui/ScrollReveal";
 
 export default function AdminDashboardPage() {
   const router = useRouter();
@@ -169,8 +168,7 @@ export default function AdminDashboardPage() {
         </div>
 
         {/* Metric Cards Grid */}
-        <ScrollReveal direction="up" delay={0.05}>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 my-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 my-8">
             {/* Card 1: Students */}
             <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm hover:shadow-md transition">
               <div className="flex items-center justify-between">
@@ -263,7 +261,6 @@ export default function AdminDashboardPage() {
               </div>
             </div>
           </div>
-        </ScrollReveal>
 
         {/* Live Active Sessions Alert if any */}
         {activeSessions.length > 0 && (
@@ -295,8 +292,7 @@ export default function AdminDashboardPage() {
         )}
 
         {/* Master Schedules Overview */}
-        <ScrollReveal direction="up" delay={0.15}>
-          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
             <div className="p-5 sm:p-6 border-b border-slate-200/80 flex items-center justify-between">
               <div>
                 <h2 className="text-lg font-bold text-slate-900">
@@ -397,7 +393,6 @@ export default function AdminDashboardPage() {
               </table>
             </div>
           </div>
-        </ScrollReveal>
       </main>
     </div>
   );

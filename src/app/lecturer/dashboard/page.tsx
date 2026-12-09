@@ -26,7 +26,6 @@ import {
   Check,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { ScrollReveal } from "@/components/ui/ScrollReveal";
 
 export default function LecturerDashboardPage() {
   const router = useRouter();
@@ -492,8 +491,7 @@ export default function LecturerDashboardPage() {
         )}
 
         {/* Teaching Schedule Cards Grid */}
-        <ScrollReveal direction="up" delay={0.08}>
-          <div className="my-8">
+        <div className="my-8">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
               <div>
                 <div className="flex items-center gap-2">
@@ -622,7 +620,6 @@ export default function LecturerDashboardPage() {
             )}
           </div>
         </div>
-        </ScrollReveal>
 
         {/* ============================================================== */}
         {/* MODAL 1: Tambah Jadwal Mengajar Manual                         */}

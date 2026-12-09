@@ -14,7 +14,6 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { formatIndonesianDateTime } from "@/lib/utils";
-import { ScrollReveal } from "@/components/ui/ScrollReveal";
 
 export default function LecturerPermissionsPage() {
   const [permissions, setPermissions] = useState<any[]>([]);
@@ -88,8 +87,7 @@ export default function LecturerPermissionsPage() {
         </div>
 
         {/* List of Permissions */}
-        <ScrollReveal direction="up" delay={0.08}>
-          <div className="my-8 space-y-4">
+        <div className="my-8 space-y-4">
             {permissions.length === 0 ? (
               <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center text-slate-400">
                 <FileText className="w-12 h-12 mx-auto mb-3 opacity-30 text-purple-600" />
@@ -186,7 +184,6 @@ export default function LecturerPermissionsPage() {
               ))
             )}
           </div>
-        </ScrollReveal>
       </main>
 
       {/* Attachment Preview Modal */}
