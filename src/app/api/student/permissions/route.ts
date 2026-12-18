@@ -10,6 +10,8 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "Sesi tidak valid." }, { status: 401 });
   }
 
+  dbStore.syncFromDisk();
+
   try {
     let query = supabaseAdmin
       .from("permissions")
@@ -22,8 +24,26 @@ export async function GET(req: Request) {
 
     const { data, error } = await query;
 
-    if (!error && data && data.length > 0) {
-      return NextResponse.json(data);
+    if (!error && Array.isArray(data)) {
+      const mergedMap = new Map<string, any>();
+      for (const row of data) mergedMap.set(row.id, row);
+
+      let localList = dbStore.permissions;
+      if (session.role === "STUDENT") {
+        localList = localList.filter((p) => p.student_id === session.id);
+      }
+      for (const p of localList) {
+        if (!mergedMap.has(p.id)) {
+          const student = dbStore.students.find((s) => s.id === p.student_id);
+          const sessionData = dbStore.getEnrichedSession(p.session_id);
+          mergedMap.set(p.id, {
+            ...p,
+            students: student,
+            class_sessions: sessionData,
+          });
+        }
+      }
+      return NextResponse.json(Array.from(mergedMap.values()));
     }
   } catch (sbErr) {
     console.warn("Supabase permissions query fallback:", sbErr);
@@ -54,6 +74,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Sesi tidak valid." }, { status: 401 });
     }
 
+    dbStore.syncFromDisk();
     const body = await req.json();
     const { session_id, student_id, type, reason, attachment_url } = body;
     const effectiveStudentId = session.role === "STUDENT" ? session.id : student_id;
@@ -72,7 +93,21 @@ export async function POST(req: Request) {
       );
     }
 
-    const targetSession = dbStore.getEnrichedSession(session_id);
+    // 1. Lookup session (Supabase-first, fallback dbStore)
+    let targetSession: any = null;
+    try {
+      const { data: sbSession } = await supabaseAdmin
+        .from("class_sessions")
+        .select("*, classes(*, courses(*), lecturers(*))")
+        .eq("id", session_id)
+        .maybeSingle();
+      if (sbSession) targetSession = sbSession;
+    } catch (_) {}
+
+    if (!targetSession) {
+      targetSession = dbStore.getEnrichedSession(session_id);
+    }
+
     if (!targetSession) {
       return NextResponse.json(
         { error: "Sesi perkuliahan tidak ditemukan." },
@@ -80,7 +115,21 @@ export async function POST(req: Request) {
       );
     }
 
-    const targetStudent = dbStore.students.find((s) => s.id === effectiveStudentId);
+    // 2. Lookup student (Supabase-first, fallback dbStore)
+    let targetStudent: any = null;
+    try {
+      const { data: sbStudent } = await supabaseAdmin
+        .from("students")
+        .select("*")
+        .eq("id", effectiveStudentId)
+        .maybeSingle();
+      if (sbStudent) targetStudent = sbStudent;
+    } catch (_) {}
+
+    if (!targetStudent) {
+      targetStudent = dbStore.students.find((s) => s.id === effectiveStudentId);
+    }
+
     if (!targetStudent) {
       return NextResponse.json(
         { error: "Data mahasiswa tidak ditemukan." },
@@ -88,11 +137,25 @@ export async function POST(req: Request) {
       );
     }
 
-    const isEnrolled =
+    // 3. Validate enrollment (Supabase-first + class_group match + dbStore)
+    let isEnrolled =
       dbStore.enrollments.some(
         (e) => e.class_id === targetSession.class_id && e.student_id === targetStudent.id
       ) ||
-      targetSession.classes?.class_name.toLowerCase() === targetStudent.class_group.toLowerCase();
+      targetSession.classes?.class_name?.toLowerCase() ===
+        targetStudent.class_group?.toLowerCase();
+
+    if (!isEnrolled) {
+      try {
+        const { data: sbEnroll } = await supabaseAdmin
+          .from("course_enrollments")
+          .select("id")
+          .eq("class_id", targetSession.class_id)
+          .eq("student_id", targetStudent.id)
+          .maybeSingle();
+        if (sbEnroll) isEnrolled = true;
+      } catch (_) {}
+    }
 
     if (!isEnrolled) {
       return NextResponse.json(
@@ -101,13 +164,29 @@ export async function POST(req: Request) {
       );
     }
 
-    const duplicate = dbStore.permissions.find(
-      (p) =>
-        p.session_id === session_id &&
-        p.student_id === effectiveStudentId &&
-        p.status !== "REJECTED"
+    // 4. Duplicate check (Supabase-first + dbStore)
+    let duplicateExists = Boolean(
+      dbStore.permissions.find(
+        (p) =>
+          p.session_id === session_id &&
+          p.student_id === effectiveStudentId &&
+          p.status !== "REJECTED"
+      )
     );
-    if (duplicate) {
+    if (!duplicateExists) {
+      try {
+        const { data: sbDup } = await supabaseAdmin
+          .from("permissions")
+          .select("id, status")
+          .eq("session_id", session_id)
+          .eq("student_id", effectiveStudentId)
+          .neq("status", "REJECTED")
+          .maybeSingle();
+        if (sbDup) duplicateExists = true;
+      } catch (_) {}
+    }
+
+    if (duplicateExists) {
       return NextResponse.json(
         { error: "Anda sudah mengajukan izin/sakit untuk sesi ini." },
         { status: 409 }
@@ -128,7 +207,7 @@ export async function POST(req: Request) {
       created_at: createdAt,
     };
 
-    // 1. Try Supabase insert
+    // 5. Try Supabase insert
     try {
       await supabaseAdmin.from("permissions").insert({
         id: permissionId,
@@ -144,15 +223,22 @@ export async function POST(req: Request) {
       console.warn("Supabase permission insert fallback:", sbErr);
     }
 
-    // 2. Memory store
+    // 6. Memory store
     dbStore.permissions.unshift(newPermission);
+    dbStore.persist();
 
     return NextResponse.json(
-      { message: "Surat izin/sakit berhasil diajukan dan menunggu persetujuan dosen", data: newPermission },
+      {
+        message: "Surat izin/sakit berhasil diajukan dan menunggu persetujuan dosen",
+        data: newPermission,
+      },
       { status: 201 }
     );
   } catch (error: any) {
-    return NextResponse.json({ error: error.message || "Gagal mengajukan izin" }, { status: 500 });
+    return NextResponse.json(
+      { error: error.message || "Gagal mengajukan izin" },
+      { status: 500 }
+    );
   }
 }
 
@@ -167,46 +253,92 @@ export async function PATCH(req: Request) {
       );
     }
 
+    dbStore.syncFromDisk();
     const body = await req.json();
     const { permissionId, status } = body; // status: 'APPROVED' | 'REJECTED'
 
     if (!permissionId || !status) {
-      return NextResponse.json({ error: "Permission ID dan status wajib diisi" }, { status: 400 });
+      return NextResponse.json(
+        { error: "Permission ID dan status wajib diisi" },
+        { status: 400 }
+      );
     }
+
+    if (status !== "APPROVED" && status !== "REJECTED") {
+      return NextResponse.json(
+        { error: "Status harus APPROVED atau REJECTED" },
+        { status: 400 }
+      );
+    }
+
+    // 1. Lookup permission (Supabase-first, fallback dbStore)
+    let perm: any = null;
+    try {
+      const { data: sbPerm } = await supabaseAdmin
+        .from("permissions")
+        .select("*")
+        .eq("id", permissionId)
+        .maybeSingle();
+      if (sbPerm) perm = sbPerm;
+    } catch (_) {}
 
     const permIdx = dbStore.permissions.findIndex((p) => p.id === permissionId);
-    if (permIdx === -1) {
-      return NextResponse.json({ error: "Pengajuan tidak ditemukan" }, { status: 404 });
+    if (!perm && permIdx !== -1) {
+      perm = dbStore.permissions[permIdx];
     }
 
-    dbStore.permissions[permIdx].status = status;
-    const perm = dbStore.permissions[permIdx];
+    if (!perm) {
+      return NextResponse.json(
+        { error: "Pengajuan tidak ditemukan" },
+        { status: 404 }
+      );
+    }
 
-    // Try Supabase update
+    perm = { ...perm, status };
+
+    if (permIdx !== -1) {
+      dbStore.permissions[permIdx].status = status;
+    }
+
+    // 2. Supabase update
     try {
-      await supabaseAdmin
+      const { data: sbUpdated } = await supabaseAdmin
         .from("permissions")
         .update({ status })
-        .eq("id", permissionId);
+        .eq("id", permissionId)
+        .select("*")
+        .maybeSingle();
+      if (sbUpdated) perm = sbUpdated;
     } catch (sbErr) {
       console.warn("Supabase permission update fallback:", sbErr);
     }
 
-    // If approved, also record in attendances with status IZIN or SAKIT
+    // 3. If approved, also record in attendances with status IZIN or SAKIT
     if (status === "APPROVED") {
-      const existingAtt = dbStore.attendances.find(
+      const attendanceTime = new Date().toISOString();
+      let existingAtt: any = null;
+
+      try {
+        const { data: sbAtt } = await supabaseAdmin
+          .from("attendances")
+          .select("*")
+          .eq("session_id", perm.session_id)
+          .eq("student_id", perm.student_id)
+          .maybeSingle();
+        if (sbAtt) existingAtt = sbAtt;
+      } catch (_) {}
+
+      const localAtt = dbStore.attendances.find(
         (a) => a.session_id === perm.session_id && a.student_id === perm.student_id
       );
 
-      const attendanceTime = new Date().toISOString();
-
-      if (existingAtt) {
-        existingAtt.status = perm.type;
+      if (existingAtt || localAtt) {
+        if (localAtt) localAtt.status = perm.type;
         try {
           await supabaseAdmin
             .from("attendances")
             .update({ status: perm.type })
-            .eq("id", existingAtt.id);
+            .eq("id", (existingAtt || localAtt).id);
         } catch (_) {}
       } else {
         const student = dbStore.students.find((s) => s.id === perm.student_id);
@@ -232,11 +364,16 @@ export async function PATCH(req: Request) {
       }
     }
 
+    dbStore.persist();
+
     return NextResponse.json({
       message: `Pengajuan izin telah di-${status.toLowerCase()}`,
-      data: dbStore.permissions[permIdx],
+      data: perm,
     });
   } catch (error: any) {
-    return NextResponse.json({ error: error.message || "Gagal mengubah status izin" }, { status: 500 });
+    return NextResponse.json(
+      { error: error.message || "Gagal mengubah status izin" },
+      { status: 500 }
+    );
   }
 }

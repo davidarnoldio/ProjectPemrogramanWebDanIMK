@@ -81,28 +81,66 @@ export async function POST(req: Request) {
     }
 
     let publicUrl = "";
+    let storageErrorMessage = "";
 
-    // 2. Try Supabase Storage upload
+    // 2. Try Supabase Storage upload (auto-create public "attachments" bucket if missing)
     try {
-      const { data: storageData, error: storageError } = await supabaseAdmin.storage
+      let { data: storageData, error: storageError } = await supabaseAdmin.storage
         .from("attachments")
         .upload(fileName, fileBuffer, {
           contentType: mimeType,
           upsert: true,
         });
 
+      if (
+        storageError &&
+        /not found|bucket/i.test(storageError.message || "")
+      ) {
+        await supabaseAdmin.storage.createBucket("attachments", {
+          public: true,
+          fileSizeLimit: MAX_FILE_SIZE_BYTES,
+        });
+
+        const retry = await supabaseAdmin.storage
+          .from("attachments")
+          .upload(fileName, fileBuffer, {
+            contentType: mimeType,
+            upsert: true,
+          });
+        storageData = retry.data;
+        storageError = retry.error;
+      }
+
       if (!storageError && storageData) {
         const { data: publicUrlData } = supabaseAdmin.storage
           .from("attachments")
           .getPublicUrl(fileName);
         publicUrl = publicUrlData.publicUrl;
+      } else if (storageError) {
+        storageErrorMessage = storageError.message;
       }
-    } catch (sbErr) {
+    } catch (sbErr: any) {
+      storageErrorMessage = sbErr?.message || "Supabase Storage error";
       console.warn("Supabase Storage fallback:", sbErr);
     }
 
-    // 3. Fallback to local public/uploads directory if Supabase Storage is unavailable
+    // 3. Fallback to local public/uploads directory ONLY in non-serverless environments
+    const isServerless = Boolean(
+      process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME
+    );
+
     if (!publicUrl) {
+      if (isServerless) {
+        return NextResponse.json(
+          {
+            error: `Gagal menyimpan lampiran ke Supabase Storage (${
+              storageErrorMessage || "pastikan bucket 'attachments' tersedia dan bersifat public"
+            }).`,
+          },
+          { status: 503 }
+        );
+      }
+
       const uploadsDir = path.join(process.cwd(), "public", "uploads");
       await fs.mkdir(uploadsDir, { recursive: true });
       const filePath = path.join(uploadsDir, fileName);

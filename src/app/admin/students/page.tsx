@@ -14,6 +14,7 @@ import {
   X,
   Sparkles,
   Smartphone,
+  RotateCcw,
   GraduationCap,
   Filter,
 } from "lucide-react";
@@ -29,6 +30,9 @@ export default function AdminStudentsPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  const [selectedDeviceId, setSelectedDeviceId] = useState<string | null>(null);
+  const [resetDeviceChecked, setResetDeviceChecked] = useState(false);
 
   // Form states
   const [formData, setFormData] = useState({
@@ -66,6 +70,8 @@ export default function AdminStudentsPage() {
   const openAddModal = () => {
     setIsEditMode(false);
     setSelectedId(null);
+    setSelectedDeviceId(null);
+    setResetDeviceChecked(false);
     setFormData({
       nim: "",
       name: "",
@@ -80,6 +86,8 @@ export default function AdminStudentsPage() {
   const openEditModal = (item: any) => {
     setIsEditMode(true);
     setSelectedId(item.id);
+    setSelectedDeviceId(item.device_id || null);
+    setResetDeviceChecked(false);
     setFormData({
       nim: item.nim,
       name: item.name,
@@ -99,10 +107,14 @@ export default function AdminStudentsPage() {
         : "/api/admin/students";
       const method = isEditMode ? "PUT" : "POST";
 
+      const payload = isEditMode
+        ? { ...formData, reset_device_id: resetDeviceChecked }
+        : formData;
+
       const res = await fetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(payload),
       });
 
       const resData = await res.json();
@@ -113,7 +125,9 @@ export default function AdminStudentsPage() {
       setNotification({
         type: "success",
         message: isEditMode
-          ? "Data mahasiswa berhasil diperbarui!"
+          ? resetDeviceChecked
+            ? "Data mahasiswa diperbarui & Device ID berhasil di-reset!"
+            : "Data mahasiswa berhasil diperbarui!"
           : "Mahasiswa dan Akun Login Mobile berhasil dibuat!",
         details: !isEditMode
           ? `Login Flutter: ${formData.nim} | Password: ${formData.nim} (Wajib Ganti Password) | WA Orang Tua: ${normalizeWhatsAppNumber(formData.parent_phone)}`
@@ -127,6 +141,40 @@ export default function AdminStudentsPage() {
       setNotification({
         type: "error",
         message: err.message || "Terjadi kesalahan",
+      });
+      setTimeout(() => setNotification(null), 5000);
+    }
+  };
+
+  const handleResetDevice = async (item: any) => {
+    if (
+      !confirm(
+        `Reset ikatan perangkat (Anti-Titip Absen) untuk "${item.name}" (${item.nim})? Mahasiswa dapat login dan scan QR dari HP baru setelah di-reset.`
+      )
+    ) {
+      return;
+    }
+
+    try {
+      const res = await fetch(`/api/admin/students/${item.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reset_device_id: true }),
+      });
+      const resData = await res.json();
+      if (!res.ok) {
+        throw new Error(resData.error || "Gagal me-reset perangkat mahasiswa");
+      }
+      setNotification({
+        type: "success",
+        message: `Device ID untuk ${item.name} (${item.nim}) berhasil di-reset.`,
+      });
+      fetchStudents();
+      setTimeout(() => setNotification(null), 5000);
+    } catch (err: any) {
+      setNotification({
+        type: "error",
+        message: err.message || "Gagal me-reset perangkat mahasiswa",
       });
       setTimeout(() => setNotification(null), 5000);
     }
@@ -275,19 +323,20 @@ export default function AdminStudentsPage() {
                   <th className="py-3.5 px-4">Semester</th>
                   <th className="py-3.5 px-6">Program Studi</th>
                   <th className="py-3.5 px-6">WhatsApp Orang Tua (Notifikasi)</th>
+                  <th className="py-3.5 px-4">Perangkat</th>
                   <th className="py-3.5 px-6 text-right">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {loading ? (
                   <tr>
-                    <td colSpan={7} className="text-center py-12 text-slate-400 text-sm">
+                    <td colSpan={8} className="text-center py-12 text-slate-400 text-sm">
                       Memuat data mahasiswa...
                     </td>
                   </tr>
                 ) : filtered.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="text-center py-12 text-slate-400 text-sm">
+                    <td colSpan={8} className="text-center py-12 text-slate-400 text-sm">
                       Tidak ada data mahasiswa yang sesuai.
                     </td>
                   </tr>
@@ -322,8 +371,32 @@ export default function AdminStudentsPage() {
                           <span>+{item.parent_phone}</span>
                         </div>
                       </td>
+                      <td className="py-4 px-4 text-xs">
+                        {item.device_id ? (
+                          <span
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-amber-50 text-amber-800 border border-amber-200 font-semibold"
+                            title={`Device ID: ${item.device_id}`}
+                          >
+                            <Smartphone className="w-3.5 h-3.5 text-amber-600" />
+                            <span>Terikat</span>
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-slate-100 text-slate-500 font-medium">
+                            <span>Bebas</span>
+                          </span>
+                        )}
+                      </td>
                       <td className="py-4 px-6 text-right">
                         <div className="flex items-center justify-end gap-2">
+                          {item.device_id && (
+                            <button
+                              onClick={() => handleResetDevice(item)}
+                              className="p-1.5 text-amber-600 hover:text-amber-800 hover:bg-amber-50 rounded-lg transition"
+                              title="Reset Ikatan Perangkat (Anti-Titip Absen)"
+                            >
+                              <RotateCcw className="w-4 h-4" />
+                            </button>
+                          )}
                           <button
                             onClick={() => openEditModal(item)}
                             className="p-1.5 text-slate-500 hover:text-purple-900 hover:bg-purple-100 rounded-lg transition"
@@ -486,6 +559,34 @@ export default function AdminStudentsPage() {
                     </p>
                   )}
                 </div>
+
+                {/* Device ID Reset in Edit Mode */}
+                {isEditMode && (
+                  <div className="p-3 bg-amber-50/70 rounded-xl border border-amber-200 text-xs text-slate-800 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold flex items-center gap-1.5 text-amber-900">
+                        <Smartphone className="w-4 h-4 text-amber-700" />
+                        <span>Ikatan Perangkat (Anti-Titip Absen)</span>
+                      </span>
+                      <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-white border border-amber-200 text-slate-700">
+                        {selectedDeviceId ? selectedDeviceId : "Belum Terikat"}
+                      </span>
+                    </div>
+                    {selectedDeviceId && (
+                      <label className="flex items-center gap-2 cursor-pointer pt-1 text-amber-950 font-semibold">
+                        <input
+                          type="checkbox"
+                          checked={resetDeviceChecked}
+                          onChange={(e) => setResetDeviceChecked(e.target.checked)}
+                          className="rounded border-amber-400 text-purple-900 focus:ring-purple-700"
+                        />
+                        <span>
+                          Reset Device ID saat disimpan (izinkan mahasiswa scan dari HP baru)
+                        </span>
+                      </label>
+                    )}
+                  </div>
+                )}
 
                 {/* Auto Auth Notice */}
                 {!isEditMode && (

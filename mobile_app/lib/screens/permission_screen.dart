@@ -28,33 +28,68 @@ class _PermissionScreenState extends State<PermissionScreen> {
   String _attachedFileName = "Belum ada lampiran dipilih";
   String _attachedFileSize = "Opsional • Foto atau dokumen pendukung";
   bool _isLoading = false;
+  bool _loadingSessions = true;
   bool _showCustomUrl = false;
 
   String? _selectedSessionId;
+  List<Map<String, dynamic>> _availableSessions = [];
 
   @override
   void initState() {
     super.initState();
     _selectedSessionId = widget.preselectedSessionId;
-    if (_selectedSessionId == null) {
-      _loadFirstAvailableSession();
-    }
+    _loadAvailableSessions();
   }
 
-  Future<void> _loadFirstAvailableSession() async {
+  Future<void> _loadAvailableSessions() async {
     try {
       final nim = widget.student["nim"]?.toString();
-      if (nim == null || nim.isEmpty) return;
+      if (nim == null || nim.isEmpty) {
+        if (mounted) setState(() => _loadingSessions = false);
+        return;
+      }
       final dash = await _apiService.getStudentDashboard(nim);
       final active = (dash["activeSessions"] as List<dynamic>?) ?? [];
       final all = (dash["sessions"] as List<dynamic>?) ?? [];
-      final chosen = active.isNotEmpty ? active.first : (all.isNotEmpty ? all.first : null);
-      if (chosen != null && chosen["id"] != null && mounted) {
+
+      final seenIds = <String>{};
+      final merged = <Map<String, dynamic>>[];
+
+      for (final raw in [...active, ...all]) {
+        if (raw is Map) {
+          final mapItem = Map<String, dynamic>.from(raw);
+          final id = mapItem["id"]?.toString();
+          if (id != null && id.isNotEmpty && !seenIds.contains(id)) {
+            seenIds.add(id);
+            merged.add(mapItem);
+          }
+        }
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _availableSessions = merged;
+        if (_selectedSessionId == null || !seenIds.contains(_selectedSessionId)) {
+          _selectedSessionId = merged.isNotEmpty ? merged.first["id"].toString() : null;
+        }
+        _loadingSessions = false;
+      });
+    } catch (_) {
+      if (mounted) {
         setState(() {
-          _selectedSessionId = chosen["id"].toString();
+          _loadingSessions = false;
         });
       }
-    } catch (_) {}
+    }
+  }
+
+  String _formatSessionOptionLabel(Map<String, dynamic> sess) {
+    final courseName = sess["classes"]?["courses"]?["name"]?.toString() ??
+        sess["topic"]?.toString() ??
+        "Mata Kuliah";
+    final meeting = sess["meeting_number"]?.toString() ?? "-";
+    final isOpen = sess["status"]?.toString().toUpperCase() == "OPEN";
+    return "$courseName • Pertemuan $meeting${isOpen ? ' (Aktif)' : ''}";
   }
 
   Future<void> _pickAndUploadImage(ImageSource source) async {
@@ -358,6 +393,117 @@ class _PermissionScreenState extends State<PermissionScreen> {
                   ],
                 ),
               ),
+              const SizedBox(height: 22),
+
+              // Session Selector (Course & Meeting Number)
+              const Text(
+                "MATA KULIAH & SESI PERTEMUAN",
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF777780),
+                  letterSpacing: 0.7,
+                ),
+              ),
+              const SizedBox(height: 10),
+              if (_loadingSessions)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFE7E7EB)),
+                  ),
+                  child: const Row(
+                    children: [
+                      SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF542080)),
+                        ),
+                      ),
+                      SizedBox(width: 10),
+                      Text(
+                        "Memuat daftar sesi perkuliahan...",
+                        style: TextStyle(fontSize: 13, color: Color(0xFF777780)),
+                      ),
+                    ],
+                  ),
+                )
+              else if (_availableSessions.isEmpty)
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFEF4E6),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFF5D49B)),
+                  ),
+                  child: const Row(
+                    children: [
+                      Icon(Icons.info_outline_rounded, size: 18, color: Color(0xFFD98A24)),
+                      SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          "Belum ada sesi pertemuan yang dibuka oleh Dosen untuk kelas Anda.",
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF171717),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              else
+                DropdownButtonFormField<String>(
+                  initialValue: _availableSessions.any((s) => s["id"]?.toString() == _selectedSessionId)
+                      ? _selectedSessionId
+                      : _availableSessions.first["id"].toString(),
+                  isExpanded: true,
+                  icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Color(0xFF542080)),
+                  decoration: InputDecoration(
+                    filled: true,
+                    fillColor: Colors.white,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: Color(0xFFE7E7EB)),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: Color(0xFFE7E7EB)),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: Color(0xFF542080), width: 1.5),
+                    ),
+                  ),
+                  items: _availableSessions.map((sess) {
+                    final id = sess["id"].toString();
+                    return DropdownMenuItem<String>(
+                      value: id,
+                      child: Text(
+                        _formatSessionOptionLabel(sess),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF171717),
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                  onChanged: (val) {
+                    setState(() {
+                      _selectedSessionId = val;
+                    });
+                  },
+                ),
+
               const SizedBox(height: 22),
 
               // Select Type (High Contrast Swiss Label)

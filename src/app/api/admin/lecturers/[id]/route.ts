@@ -7,31 +7,34 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    dbStore.syncFromDisk();
     const { id } = await params;
     const body = await req.json();
     const { nidn, name, department, email, phone } = body;
 
-    // Supabase update
+    let existingLecturer: any = null;
     try {
-      await supabaseAdmin
+      const { data } = await supabaseAdmin
         .from("lecturers")
-        .update({ nidn, name, department, email, phone })
-        .eq("id", id);
-    } catch (e) {
-      console.warn("Supabase update fallback:", e);
+        .select("*")
+        .eq("id", id)
+        .maybeSingle();
+      if (data) existingLecturer = data;
+    } catch (_) {}
+
+    const idx = dbStore.lecturers.findIndex((l) => l.id === id);
+    if (!existingLecturer && idx !== -1) {
+      existingLecturer = dbStore.lecturers[idx];
     }
 
-    // In-memory update
-    const idx = dbStore.lecturers.findIndex((l) => l.id === id);
-    if (idx === -1) {
+    if (!existingLecturer) {
       return NextResponse.json(
         { error: "Dosen tidak ditemukan" },
         { status: 404 }
       );
     }
 
-    dbStore.lecturers[idx] = {
-      ...dbStore.lecturers[idx],
+    const updatePayload: Record<string, any> = {
       ...(nidn && { nidn }),
       ...(name && { name }),
       ...(department && { department }),
@@ -39,14 +42,49 @@ export async function PUT(
       ...(phone !== undefined && { phone }),
     };
 
+    let updatedLecturer: any = {
+      ...existingLecturer,
+      ...updatePayload,
+    };
+
+    // Supabase update
+    try {
+      const { data: sbUpdated } = await supabaseAdmin
+        .from("lecturers")
+        .update(updatePayload)
+        .eq("id", id)
+        .select("*")
+        .maybeSingle();
+      if (sbUpdated) updatedLecturer = sbUpdated;
+
+      if (email && existingLecturer.profile_id && email !== existingLecturer.email) {
+        await supabaseAdmin.auth.admin.updateUserById(existingLecturer.profile_id, {
+          email,
+        });
+      }
+    } catch (e) {
+      console.warn("Supabase update fallback:", e);
+    }
+
+    // In-memory update if present
+    if (idx !== -1) {
+      dbStore.lecturers[idx] = {
+        ...dbStore.lecturers[idx],
+        ...updatePayload,
+      };
+    }
+
     dbStore.persist();
 
     return NextResponse.json({
       message: "Data dosen berhasil diperbarui",
-      data: dbStore.lecturers[idx],
+      data: updatedLecturer,
     });
   } catch (error: any) {
-    return NextResponse.json({ error: error.message || "Gagal mengupdate dosen" }, { status: 500 });
+    return NextResponse.json(
+      { error: error.message || "Gagal mengupdate dosen" },
+      { status: 500 }
+    );
   }
 }
 
@@ -55,9 +93,23 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    dbStore.syncFromDisk();
     const { id } = await params;
 
-    const target = dbStore.lecturers.find((l) => l.id === id);
+    let target: any = null;
+    try {
+      const { data } = await supabaseAdmin
+        .from("lecturers")
+        .select("*")
+        .eq("id", id)
+        .maybeSingle();
+      if (data) target = data;
+    } catch (_) {}
+
+    if (!target) {
+      target = dbStore.lecturers.find((l) => l.id === id);
+    }
+
     if (!target) {
       return NextResponse.json(
         { error: "Dosen tidak ditemukan" },
@@ -68,17 +120,26 @@ export async function DELETE(
     // Supabase delete
     try {
       await supabaseAdmin.from("lecturers").delete().eq("id", id);
+      if (target.profile_id) {
+        await supabaseAdmin.from("profiles").delete().eq("id", target.profile_id);
+        await supabaseAdmin.auth.admin.deleteUser(target.profile_id);
+      }
     } catch (e) {
       console.warn("Supabase delete fallback:", e);
     }
 
     // In-memory delete
     dbStore.lecturers = dbStore.lecturers.filter((l) => l.id !== id);
-    dbStore.lecturerPasswords.delete(target.nidn.toLowerCase());
+    if (target.nidn) {
+      dbStore.lecturerPasswords.delete(String(target.nidn).toLowerCase());
+    }
     dbStore.persist();
 
     return NextResponse.json({ message: "Data dosen berhasil dihapus" });
   } catch (error: any) {
-    return NextResponse.json({ error: error.message || "Gagal menghapus dosen" }, { status: 500 });
+    return NextResponse.json(
+      { error: error.message || "Gagal menghapus dosen" },
+      { status: 500 }
+    );
   }
 }

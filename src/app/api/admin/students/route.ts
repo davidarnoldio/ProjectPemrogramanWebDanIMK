@@ -40,9 +40,19 @@ export async function POST(req: Request) {
       );
     }
 
-    // Check duplicate NIM
-    const existing = dbStore.students.find((s) => s.nim === nim);
-    if (existing) {
+    // Check duplicate NIM (Supabase-first + dbStore)
+    let duplicateExists = Boolean(dbStore.students.find((s) => s.nim === nim));
+    if (!duplicateExists) {
+      try {
+        const { data: sbDup } = await supabaseAdmin
+          .from("students")
+          .select("id")
+          .ilike("nim", nim)
+          .maybeSingle();
+        if (sbDup) duplicateExists = true;
+      } catch (_) {}
+    }
+    if (duplicateExists) {
       return NextResponse.json(
         { error: `Mahasiswa dengan NIM ${nim} sudah terdaftar.` },
         { status: 400 }
@@ -112,25 +122,37 @@ export async function POST(req: Request) {
 
     dbStore.students.unshift(newStudent);
 
-    // 5. Otomatis daftarkan mahasiswa ke course_enrollments yang sesuai dengan class_group-nya
-    const matchingClasses = dbStore.classes.filter(
-      (c) => c.class_name.toLowerCase() === class_group.toLowerCase()
-    );
+    // 5. Otomatis daftarkan mahasiswa ke course_enrollments yang sesuai dengan class_group-nya (Supabase + dbStore)
+    const matchedClassIds = new Set<string>();
+    for (const cls of dbStore.classes) {
+      if (cls.class_name.toLowerCase() === class_group.toLowerCase()) {
+        matchedClassIds.add(cls.id);
+      }
+    }
+    try {
+      const { data: sbClasses } = await supabaseAdmin
+        .from("classes")
+        .select("id, class_name")
+        .ilike("class_name", class_group);
+      if (sbClasses) {
+        for (const cls of sbClasses) matchedClassIds.add(cls.id);
+      }
+    } catch (_) {}
 
-    for (const cls of matchingClasses) {
+    for (const classId of Array.from(matchedClassIds)) {
       const enrollmentObj = {
         id: crypto.randomUUID(),
-        class_id: cls.id,
+        class_id: classId,
         student_id: newStudentId,
       };
       dbStore.enrollments.push(enrollmentObj);
 
       try {
         await supabaseAdmin.from("course_enrollments").insert({
-          class_id: cls.id,
+          class_id: classId,
           student_id: newStudentId,
         });
-      } catch (e) {
+      } catch (_) {
         // ignore duplicate or connection
       }
     }
@@ -146,7 +168,7 @@ export async function POST(req: Request) {
           defaultPassword: nim,
           mustChangePassword: true,
         },
-        enrolledClassesCount: matchingClasses.length,
+        enrolledClassesCount: matchedClassIds.size,
       },
       { status: 201 }
     );

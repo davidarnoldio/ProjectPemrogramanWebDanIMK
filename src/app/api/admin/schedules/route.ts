@@ -156,9 +156,27 @@ export async function POST(req: Request) {
       created_at: new Date().toISOString(),
     };
 
-    // Try Supabase insert
+    // Try Supabase insert + auto-enroll matching students + fetch enriched class
+    let enriched: any = null;
     try {
-      await supabaseAdmin.from("classes").insert(newClass);
+      const { data: sbInserted } = await supabaseAdmin
+        .from("classes")
+        .insert(newClass)
+        .select("*, courses(*), lecturers(*)")
+        .maybeSingle();
+      if (sbInserted) enriched = sbInserted;
+
+      const { data: sbStudents } = await supabaseAdmin
+        .from("students")
+        .select("id")
+        .ilike("class_group", class_name);
+      if (sbStudents && sbStudents.length > 0) {
+        const rows = sbStudents.map((stu) => ({
+          class_id: newId,
+          student_id: stu.id,
+        }));
+        await supabaseAdmin.from("course_enrollments").insert(rows);
+      }
     } catch (e) {
       console.warn("Supabase insert fallback:", e);
     }
@@ -166,7 +184,9 @@ export async function POST(req: Request) {
     // Update in-memory store & auto-enroll matching students
     dbStore.addClassSchedule(newClass);
     dbStore.persist();
-    const enriched = dbStore.getEnrichedClass(newId);
+    if (!enriched) {
+      enriched = dbStore.getEnrichedClass(newId);
+    }
 
     return NextResponse.json(
       { message: "Jadwal perkuliahan berhasil ditambahkan", data: enriched },

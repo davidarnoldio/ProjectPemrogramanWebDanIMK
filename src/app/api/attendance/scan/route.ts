@@ -3,6 +3,7 @@ import { supabaseAdmin } from "@/lib/supabase";
 import { dbStore } from "@/lib/store";
 import { formatIndonesianDateTime, normalizeWhatsAppNumber } from "@/lib/utils";
 import { getSession } from "@/lib/auth";
+import { verifyStatelessQrToken } from "@/lib/qr";
 import crypto from "crypto";
 
 const FONNTE_API_URL = "https://api.fonnte.com/send";
@@ -273,8 +274,12 @@ export async function POST(req: Request) {
     }
 
     // 3. Validate Dynamic Rolling QR Token & Expiration
-    // Uses rolling validTokens window to avoid race condition when token rotates at 5s
-    const isValidRollingToken = dbStore.isValidToken(sessionId, token, session.active_qr_token);
+    // Primary: stateless cryptographic HMAC + embedded timestamp verification (works across all Vercel serverless instances)
+    // Secondary fallback: in-memory rolling validTokens window or active_qr_token match
+    const isStatelessValid = verifyStatelessQrToken(sessionId, token, 4000);
+    const isValidRollingToken =
+      isStatelessValid ||
+      dbStore.isValidToken(sessionId, token, session.active_qr_token);
 
     if (!isValidRollingToken) {
       const isTokenMatch = session.active_qr_token === token;
@@ -285,12 +290,13 @@ export async function POST(req: Request) {
         : 0;
 
       // 4-second grace drift buffer
-      const isFresh = tokenExpiresAt === 0 || now <= (tokenExpiresAt + 4000);
+      const isFresh = tokenExpiresAt === 0 || now <= tokenExpiresAt + 4000;
 
       if (!isTokenMatch || !isFresh) {
         return NextResponse.json(
           {
-            error: "Token QR kedaluwarsa atau telah diperbarui. Silakan scan ulang layar proyektor.",
+            error:
+              "Token QR kedaluwarsa atau telah diperbarui. Silakan scan ulang layar proyektor.",
             code: "EXPIRED_TOKEN",
           },
           { status: 400 }

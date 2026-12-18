@@ -11,6 +11,9 @@ import {
 } from "./supabase";
 
 const LOCAL_DB_PATH = path.join(process.cwd(), ".ug-local-db.json");
+const IS_SERVERLESS = Boolean(
+  process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME
+);
 
 // In-Memory Seed Store matching supabase/schema_and_seed.sql
 export const initialLecturers: Lecturer[] = [];
@@ -198,6 +201,7 @@ class DatabaseStore {
   }
 
   syncFromDisk(): void {
+    if (IS_SERVERLESS) return;
     try {
       if (!fs.existsSync(LOCAL_DB_PATH)) return;
       const raw = fs.readFileSync(LOCAL_DB_PATH, "utf8");
@@ -223,6 +227,7 @@ class DatabaseStore {
   }
 
   persist(): void {
+    if (IS_SERVERLESS) return;
     try {
       const payload = {
         lecturers: this.lecturers,

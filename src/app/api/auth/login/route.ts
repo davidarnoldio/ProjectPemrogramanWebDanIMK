@@ -71,7 +71,8 @@ export async function POST(req: Request) {
     if (
       role === "LECTURER" ||
       inputIdentifier.includes("@dosenkampus.com") ||
-      inputIdentifier.includes("@gunadarma.ac.id")
+      inputIdentifier.includes("@gunadarma.ac.id") ||
+      inputIdentifier.includes("@lecturer.ug.ac.id")
     ) {
       let lecturer = null;
 

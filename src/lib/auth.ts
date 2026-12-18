@@ -12,7 +12,8 @@ export interface SessionUser {
 const SESSION_SECRET =
   process.env.SESSION_SECRET ||
   process.env.QR_SECRET_KEY ||
-  "ug_attendance_super_secret_dynamic_qr_key_2026";
+  process.env.SUPABASE_SERVICE_ROLE_KEY ||
+  "ug_attendance_dev_local_session_key";
 
 export const COOKIE_NAME = "ug_session";
 

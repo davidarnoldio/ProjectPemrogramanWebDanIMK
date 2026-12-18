@@ -42,6 +42,29 @@ class HomeTab extends StatelessWidget {
     return '$dayName, ${now.day} $monthName ${now.year}';
   }
 
+  String _todayIndonesianDayName() {
+    const fullDays = [
+      'Minggu',
+      'Senin',
+      'Selasa',
+      'Rabu',
+      'Kamis',
+      'Jumat',
+      'Sabtu',
+    ];
+    return fullDays[DateTime.now().weekday % 7];
+  }
+
+  bool _isSameLocalDay(dynamic isoValue) {
+    if (isoValue == null) return false;
+    final parsed = DateTime.tryParse(isoValue.toString())?.toLocal();
+    if (parsed == null) return false;
+    final now = DateTime.now();
+    return parsed.year == now.year &&
+        parsed.month == now.month &&
+        parsed.day == now.day;
+  }
+
   @override
   Widget build(BuildContext context) {
     final studentName = student["name"] ?? "Mahasiswa";
@@ -76,6 +99,17 @@ class HomeTab extends StatelessWidget {
     }
 
     final formattedDate = _formatIndonesianDate();
+    final todayDayName = _todayIndonesianDayName();
+
+    final todaySchedulesList = schedulesList.where((item) {
+      final scheduleDay =
+          (item["schedule_day"] ?? "").toString().trim().toLowerCase();
+      final classId = item["id"];
+      final hasOpenSession = activeSessionsList.any(
+        (sess) => sess["class_id"] == classId && sess["status"] == "OPEN",
+      );
+      return scheduleDay == todayDayName.toLowerCase() || hasOpenSession;
+    }).toList();
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -468,34 +502,18 @@ class HomeTab extends StatelessWidget {
 
                   const SizedBox(height: 12),
 
-                  // 5. Course Schedule Cards
-                  if (schedulesList.isNotEmpty) ...[
-                    ...schedulesList.map((item) {
+                  // 5. Course Schedule Cards (Filtered for Today + Active Rescheduled Sessions)
+                  if (todaySchedulesList.isNotEmpty) ...[
+                    ...todaySchedulesList.map((item) {
                       final courseName = (item["courses"]?["name"] ??
                           item["name"] ??
-                          "Pemrograman Web") as String;
+                          "Mata Kuliah") as String;
                       final courseTime =
                           "${item["start_time"] ?? "08.00"} - ${item["end_time"] ?? "10.00"} WIB";
                       final courseRoom =
-                          "Kelas ${item["class_name"] ?? student["class_group"] ?? "2KA01"}";
+                          "Kelas ${item["class_name"] ?? student["class_group"] ?? "-"} • ${item["room"] ?? "Ruang Kuliah"}";
 
                       final classId = item["id"];
-                      dynamic matchingAttendance;
-                      try {
-                        matchingAttendance = attendancesList.firstWhere(
-                          (att) {
-                            final sess = allSessionsList.firstWhere(
-                              (s) => s["id"] == att["session_id"],
-                              orElse: () => null,
-                            );
-                            return sess != null && sess["class_id"] == classId;
-                          },
-                          orElse: () => null,
-                        );
-                      } catch (_) {
-                        matchingAttendance = null;
-                      }
-
                       dynamic matchingActiveSession;
                       try {
                         matchingActiveSession = activeSessionsList.firstWhere(
@@ -506,6 +524,31 @@ class HomeTab extends StatelessWidget {
                         );
                       } catch (_) {
                         matchingActiveSession = null;
+                      }
+
+                      dynamic matchingAttendance;
+                      try {
+                        matchingAttendance = attendancesList.firstWhere(
+                          (att) {
+                            final sess = allSessionsList.firstWhere(
+                              (s) => s["id"] == att["session_id"],
+                              orElse: () => null,
+                            );
+                            if (sess == null || sess["class_id"] != classId) {
+                              return false;
+                            }
+                            final isCurrentActive = matchingActiveSession != null &&
+                                sess["id"] == matchingActiveSession["id"];
+                            final isTodaySession = _isSameLocalDay(
+                                  sess["started_at"] ?? sess["created_at"],
+                                ) ||
+                                _isSameLocalDay(att["scanned_at"]);
+                            return isCurrentActive || isTodaySession;
+                          },
+                          orElse: () => null,
+                        );
+                      } catch (_) {
+                        matchingAttendance = null;
                       }
 
                       String badgeText = "Menunggu";
@@ -554,6 +597,56 @@ class HomeTab extends StatelessWidget {
                         ),
                       );
                     }),
+                  ] else if (schedulesList.isNotEmpty) ...[
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFFFFF),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: const Color(0xFFE7E7EB)),
+                      ),
+                      child: Column(
+                        children: [
+                          const Icon(
+                            Icons.event_available_outlined,
+                            size: 30,
+                            color: Color(0xFF542080),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Tidak Ada Jadwal Hari $todayDayName',
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF171717),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          const Text(
+                            'Tidak ada perkuliahan terjadwal untuk hari ini.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Color(0xFF777780),
+                              height: 1.4,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          TextButton(
+                            onPressed: onNavigateToSchedule,
+                            child: const Text(
+                              'Lihat Jadwal Mingguan →',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF542080),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ] else ...[
                     Container(
                       width: double.infinity,

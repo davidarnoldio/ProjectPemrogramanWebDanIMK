@@ -18,7 +18,11 @@ import { formatIndonesianDateTime } from "@/lib/utils";
 export default function LecturerPermissionsPage() {
   const [permissions, setPermissions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [notification, setNotification] = useState<string | null>(null);
+  const [processingId, setProcessingId] = useState<string | null>(null);
+  const [notification, setNotification] = useState<{
+    type: "success" | "error";
+    message: string;
+  } | null>(null);
   const [previewPerm, setPreviewPerm] = useState<any | null>(null);
 
   const fetchPermissions = async () => {
@@ -43,6 +47,7 @@ export default function LecturerPermissionsPage() {
     status: "APPROVED" | "REJECTED"
   ) => {
     try {
+      setProcessingId(permissionId);
       const res = await fetch("/api/student/permissions", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -50,16 +55,28 @@ export default function LecturerPermissionsPage() {
       });
       const data = await res.json();
       if (res.ok) {
-        setNotification(
-          `Pengajuan izin berhasil di-${
+        setNotification({
+          type: "success",
+          message: `Pengajuan izin berhasil di-${
             status === "APPROVED" ? "setujui (APPROVED)" : "tolak (REJECTED)"
-          }`
-        );
+          }`,
+        });
         fetchPermissions();
-        setTimeout(() => setNotification(null), 4000);
+      } else {
+        setNotification({
+          type: "error",
+          message: data?.error || "Gagal memproses status pengajuan izin.",
+        });
       }
-    } catch (e) {
-      alert("Gagal memproses dispensasi");
+      setTimeout(() => setNotification(null), 4500);
+    } catch {
+      setNotification({
+        type: "error",
+        message: "Gagal menghubungi server saat memproses dispensasi.",
+      });
+      setTimeout(() => setNotification(null), 4500);
+    } finally {
+      setProcessingId(null);
     }
   };
 
@@ -67,9 +84,20 @@ export default function LecturerPermissionsPage() {
     <div className="min-h-screen bg-slate-50 flex flex-col">
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full flex-1">
         {notification && (
-          <div className="fixed top-20 right-6 z-50 p-4 rounded-xl shadow-lg border bg-emerald-50 border-emerald-200 text-emerald-900 flex items-center gap-3">
-            <CheckCircle2 className="w-5 h-5 text-emerald-600" />
-            <span className="text-sm font-bold">{notification}</span>
+          <div
+            role="alert"
+            className={`fixed top-20 right-6 z-50 p-4 rounded-xl shadow-lg border flex items-center gap-3 ${
+              notification.type === "success"
+                ? "bg-emerald-50 border-emerald-200 text-emerald-900"
+                : "bg-rose-50 border-rose-200 text-rose-900"
+            }`}
+          >
+            {notification.type === "success" ? (
+              <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+            ) : (
+              <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
+            )}
+            <span className="text-sm font-bold">{notification.message}</span>
           </div>
         )}
 
@@ -133,6 +161,16 @@ export default function LecturerPermissionsPage() {
                       {perm.students?.nim || "-"}) • Kelas {perm.students?.class_group}
                     </h3>
 
+                    {perm.class_sessions && (
+                      <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-purple-800 bg-purple-50 px-2.5 py-1 rounded-lg border border-purple-100">
+                        <BookOpen className="w-3.5 h-3.5 text-purple-700" />
+                        <span>
+                          {perm.class_sessions?.classes?.courses?.name || "Mata Kuliah"} •{" "}
+                          Pertemuan ke-{perm.class_sessions?.meeting_number || "-"}
+                        </span>
+                      </div>
+                    )}
+
                     <p className="text-sm text-slate-700 bg-slate-50 p-3 rounded-xl border border-slate-100">
                       &ldquo;{perm.reason}&rdquo;
                     </p>
@@ -160,14 +198,16 @@ export default function LecturerPermissionsPage() {
                     <div className="flex items-center gap-2 self-end md:self-center shrink-0">
                       <button
                         onClick={() => handleAction(perm.id, "APPROVED")}
-                        className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition"
+                        disabled={processingId === perm.id}
+                        className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition"
                       >
                         <Check className="w-4 h-4" />
-                        <span>Setujui</span>
+                        <span>{processingId === perm.id ? "Memproses..." : "Setujui"}</span>
                       </button>
                       <button
                         onClick={() => handleAction(perm.id, "REJECTED")}
-                        className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition"
+                        disabled={processingId === perm.id}
+                        className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition"
                       >
                         <X className="w-4 h-4" />
                         <span>Tolak</span>

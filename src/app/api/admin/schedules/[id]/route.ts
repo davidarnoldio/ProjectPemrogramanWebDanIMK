@@ -7,6 +7,7 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    dbStore.syncFromDisk();
     const { id } = await params;
     const body = await req.json();
     const {
@@ -20,36 +21,29 @@ export async function PUT(
       academic_year,
     } = body;
 
-    // Supabase update
+    let existingSchedule: any = null;
     try {
-      await supabaseAdmin
+      const { data } = await supabaseAdmin
         .from("classes")
-        .update({
-          course_id,
-          lecturer_id,
-          class_name,
-          room,
-          schedule_day,
-          start_time,
-          end_time,
-          academic_year,
-        })
-        .eq("id", id);
-    } catch (e) {
-      console.warn("Supabase update fallback:", e);
+        .select("*, courses(*), lecturers(*)")
+        .eq("id", id)
+        .maybeSingle();
+      if (data) existingSchedule = data;
+    } catch (_) {}
+
+    const index = dbStore.classes.findIndex((c) => c.id === id);
+    if (!existingSchedule && index !== -1) {
+      existingSchedule = dbStore.classes[index];
     }
 
-    // In-memory update
-    const index = dbStore.classes.findIndex((c) => c.id === id);
-    if (index === -1) {
+    if (!existingSchedule) {
       return NextResponse.json(
         { error: "Jadwal perkuliahan tidak ditemukan" },
         { status: 404 }
       );
     }
 
-    dbStore.classes[index] = {
-      ...dbStore.classes[index],
+    const updatePayload: Record<string, any> = {
       ...(course_id && { course_id }),
       ...(lecturer_id && { lecturer_id }),
       ...(class_name && { class_name }),
@@ -60,13 +54,42 @@ export async function PUT(
       ...(academic_year && { academic_year }),
     };
 
-    const updated = dbStore.getEnrichedClass(id);
+    let updatedRecord: any = null;
+
+    // Supabase update
+    try {
+      const { data: sbUpdated } = await supabaseAdmin
+        .from("classes")
+        .update(updatePayload)
+        .eq("id", id)
+        .select("*, courses(*), lecturers(*)")
+        .maybeSingle();
+      if (sbUpdated) updatedRecord = sbUpdated;
+    } catch (e) {
+      console.warn("Supabase update fallback:", e);
+    }
+
+    // In-memory update if present
+    if (index !== -1) {
+      dbStore.classes[index] = {
+        ...dbStore.classes[index],
+        ...updatePayload,
+      };
+      dbStore.persist();
+      if (!updatedRecord) {
+        updatedRecord = dbStore.getEnrichedClass(id);
+      }
+    }
+
     return NextResponse.json({
       message: "Jadwal perkuliahan berhasil diperbarui",
-      data: updated,
+      data: updatedRecord || { ...existingSchedule, ...updatePayload },
     });
   } catch (error: any) {
-    return NextResponse.json({ error: error.message || "Gagal mengupdate jadwal" }, { status: 500 });
+    return NextResponse.json(
+      { error: error.message || "Gagal mengupdate jadwal" },
+      { status: 500 }
+    );
   }
 }
 
@@ -75,9 +98,23 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    dbStore.syncFromDisk();
     const { id } = await params;
 
-    const target = dbStore.classes.find((c) => c.id === id);
+    let target: any = null;
+    try {
+      const { data } = await supabaseAdmin
+        .from("classes")
+        .select("id")
+        .eq("id", id)
+        .maybeSingle();
+      if (data) target = data;
+    } catch (_) {}
+
+    if (!target) {
+      target = dbStore.classes.find((c) => c.id === id);
+    }
+
     if (!target) {
       return NextResponse.json(
         { error: "Jadwal perkuliahan tidak ditemukan" },
@@ -87,6 +124,7 @@ export async function DELETE(
 
     // Supabase delete
     try {
+      await supabaseAdmin.from("course_enrollments").delete().eq("class_id", id);
       await supabaseAdmin.from("classes").delete().eq("id", id);
     } catch (e) {
       console.warn("Supabase delete fallback:", e);
@@ -95,9 +133,13 @@ export async function DELETE(
     // In-memory delete
     dbStore.classes = dbStore.classes.filter((c) => c.id !== id);
     dbStore.enrollments = dbStore.enrollments.filter((e) => e.class_id !== id);
+    dbStore.persist();
 
     return NextResponse.json({ message: "Jadwal perkuliahan berhasil dihapus" });
   } catch (error: any) {
-    return NextResponse.json({ error: error.message || "Gagal menghapus jadwal" }, { status: 500 });
+    return NextResponse.json(
+      { error: error.message || "Gagal menghapus jadwal" },
+      { status: 500 }
+    );
   }
 }

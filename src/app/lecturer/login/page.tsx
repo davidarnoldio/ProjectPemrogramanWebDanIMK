@@ -26,8 +26,13 @@ export default function LecturerLoginPage() {
 
   const validateEmail = (val: string) => {
     const trimmed = val.trim().toLowerCase();
-    if (!trimmed.endsWith("@dosenkampus.com")) {
-      return "Email Dosen wajib menggunakan domain @dosenkampus.com";
+    const allowedDomains = [
+      "@dosenkampus.com",
+      "@gunadarma.ac.id",
+      "@lecturer.ug.ac.id",
+    ];
+    if (!allowedDomains.some((d) => trimmed.endsWith(d))) {
+      return "Email Dosen wajib menggunakan domain @dosenkampus.com atau @gunadarma.ac.id";
     }
     return null;
   };
@@ -185,8 +190,12 @@ export default function LecturerLoginPage() {
 
             {/* Error Banner */}
             {error && (
-              <div className="mt-4 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 flex items-start gap-2.5">
-                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+              <div
+                id="lecturer-login-error"
+                role="alert"
+                className="mt-4 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 flex items-start gap-2.5"
+              >
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" aria-hidden="true" />
                 <span className="font-semibold">{error}</span>
               </div>
             )}
@@ -203,8 +212,11 @@ export default function LecturerLoginPage() {
                     <Mail className="w-4 h-4 text-purple-800" />
                   </div>
                   <input
+                    id="lecturer-email"
                     type="email"
                     value={email}
+                    aria-invalid={error ? "true" : "false"}
+                    aria-describedby={error ? "lecturer-login-error" : undefined}
                     onChange={(e) => {
                       setEmail(e.target.value);
                       if (error) setError(null);

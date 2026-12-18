@@ -10,25 +10,23 @@ export default function AdminReportsPage() {
   const [classes, setClasses] = useState<any[]>([]);
   const [selectedClassId, setSelectedClassId] = useState<string>("");
   const [students, setStudents] = useState<any[]>([]);
-  const [sessions, setSessions] = useState<any[]>([]);
+  const [classSessions, setClassSessions] = useState<any[]>([]);
   const [attendances, setAttendances] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [reportLoading, setReportLoading] = useState(false);
 
   useEffect(() => {
     async function loadData() {
       try {
-        const [clsRes, studRes, sessRes] = await Promise.all([
+        const [clsRes, studRes] = await Promise.all([
           fetch("/api/admin/schedules"),
           fetch("/api/admin/students"),
-          fetch("/api/lecturer/sessions"),
         ]);
         const clsData = await clsRes.json();
         const studData = await studRes.json();
-        const sessData = await sessRes.json();
 
         setClasses(Array.isArray(clsData) ? clsData : []);
         setStudents(Array.isArray(studData) ? studData : []);
-        setSessions(Array.isArray(sessData) ? sessData : []);
 
         if (Array.isArray(clsData) && clsData.length > 0) {
           setSelectedClassId(clsData[0].id);
@@ -44,46 +42,46 @@ export default function AdminReportsPage() {
 
   const selectedClass = classes.find((c) => c.id === selectedClassId) || classes[0];
 
-  const classSessions = sessions.filter(
-    (s) => s.class_id === selectedClass?.id || s.classes?.id === selectedClass?.id
-  );
-
   useEffect(() => {
     let active = true;
     async function loadClassAttendances() {
       if (!selectedClass?.id) {
-        setAttendances([]);
-        return;
-      }
-      const matchingSessions = sessions.filter(
-        (s) => s.class_id === selectedClass.id || s.classes?.id === selectedClass.id
-      );
-      if (matchingSessions.length === 0) {
+        setClassSessions([]);
         setAttendances([]);
         return;
       }
       try {
-        const details = await Promise.all(
-          matchingSessions.map(async (s) => {
-            const res = await fetch(`/api/lecturer/sessions/${s.id}`);
-            if (!res.ok) return [];
-            const data = await res.json();
-            return Array.isArray(data?.attendances) ? data.attendances : [];
-          })
+        setReportLoading(true);
+        const res = await fetch(
+          `/api/admin/reports?classId=${encodeURIComponent(selectedClass.id)}`
         );
+        if (!res.ok) {
+          if (active) {
+            setClassSessions([]);
+            setAttendances([]);
+          }
+          return;
+        }
+        const data = await res.json();
         if (active) {
-          setAttendances(details.flat());
+          setClassSessions(Array.isArray(data?.sessions) ? data.sessions : []);
+          setAttendances(Array.isArray(data?.attendances) ? data.attendances : []);
         }
       } catch (e) {
         console.error("Gagal memuat detail presensi laporan:", e);
-        if (active) setAttendances([]);
+        if (active) {
+          setClassSessions([]);
+          setAttendances([]);
+        }
+      } finally {
+        if (active) setReportLoading(false);
       }
     }
     loadClassAttendances();
     return () => {
       active = false;
     };
-  }, [selectedClass?.id, sessions]);
+  }, [selectedClass?.id]);
 
   const classStudents = students.filter(
     (s) => s.class_group === selectedClass?.class_name
@@ -462,7 +460,13 @@ export default function AdminReportsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
-                {classStudents.length === 0 ? (
+                {loading || reportLoading ? (
+                  <tr>
+                    <td colSpan={8} className="text-center py-6 text-slate-500">
+                      Memuat rekapitulasi kehadiran kelas...
+                    </td>
+                  </tr>
+                ) : classStudents.length === 0 ? (
                   <tr>
                     <td colSpan={8} className="text-center py-6 text-slate-500">
                       Belum ada data mahasiswa terdaftar pada kelas ini.

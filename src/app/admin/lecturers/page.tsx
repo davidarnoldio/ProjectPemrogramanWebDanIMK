@@ -118,7 +118,7 @@ export default function AdminLecturersPage() {
           ? "Data dosen berhasil diperbarui!"
           : "Dosen dan Akun Login otomatis berhasil dibuat!",
         details: !isEditMode
-          ? `Email: ${formData.nidn}@dosenkampus.com | Password: ${formData.nidn}`
+          ? `Email: ${formData.email || `${formData.nidn}@dosenkampus.com`} | Password: ${formData.nidn}`
           : undefined,
       });
 
@@ -214,7 +214,8 @@ export default function AdminLecturersPage() {
             </h1>
             <p className="text-sm text-slate-500 mt-1">
               Kelola profil dosen. Akun login dibuat otomatis pada domain{" "}
-              <code className="text-purple-800 font-mono">@lecturer.ug.ac.id</code>.
+              <code className="text-purple-800 font-mono">@dosenkampus.com</code>{" "}
+              (mendukung juga <code className="text-purple-800 font-mono">@gunadarma.ac.id</code>).
             </p>
           </div>
 

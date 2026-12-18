@@ -1,10 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
 import { dbStore } from "@/lib/store";
-import crypto from "crypto";
-
-const QR_SECRET_KEY =
-  process.env.QR_SECRET_KEY || "ug_attendance_super_secret_dynamic_qr_key_2026";
+import { generateStatelessQrToken } from "@/lib/qr";
 
 export async function POST(req: Request) {
   try {
@@ -35,21 +32,15 @@ export async function POST(req: Request) {
       );
     }
 
-    // 2. Generate unique cryptographic HMAC-SHA256 token
+    // 2. Token validity: 12 seconds (5s rotation + generous camera scan & network latency buffer)
     const timestamp = Date.now();
-    const randomSalt = crypto.randomBytes(16).toString("hex");
-    const payload = `${sessionId}:${timestamp}:${randomSalt}`;
-
-    const hmacToken = crypto
-      .createHmac("sha256", QR_SECRET_KEY)
-      .update(payload)
-      .digest("hex");
-
-    // 3. Token validity: 12 seconds (5s rotation + generous camera scan & network latency buffer)
     const expiresTimestamp = timestamp + 12000;
     const expiresAt = new Date(expiresTimestamp).toISOString();
 
-    // 4. Register in rolling valid tokens store
+    // 3. Generate stateless signed HMAC-SHA256 rolling token (verifiable across serverless instances)
+    const hmacToken = generateStatelessQrToken(sessionId, expiresTimestamp);
+
+    // 4. Register in rolling valid tokens store (local fallback)
     dbStore.addValidToken(sessionId, hmacToken, expiresTimestamp);
 
     // 5. Update class_sessions in Supabase

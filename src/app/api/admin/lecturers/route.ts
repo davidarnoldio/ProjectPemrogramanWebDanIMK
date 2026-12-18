@@ -38,9 +38,19 @@ export async function POST(req: Request) {
       );
     }
 
-    // Check duplicate NIDN in store
-    const existing = dbStore.lecturers.find((l) => l.nidn === nidn);
-    if (existing) {
+    // Check duplicate NIDN (Supabase-first + dbStore)
+    let duplicateExists = Boolean(dbStore.lecturers.find((l) => l.nidn === nidn));
+    if (!duplicateExists) {
+      try {
+        const { data: sbDup } = await supabaseAdmin
+          .from("lecturers")
+          .select("id")
+          .eq("nidn", nidn)
+          .maybeSingle();
+        if (sbDup) duplicateExists = true;
+      } catch (_) {}
+    }
+    if (duplicateExists) {
       return NextResponse.json(
         { error: `Dosen dengan NIDN ${nidn} sudah terdaftar.` },
         { status: 400 }
